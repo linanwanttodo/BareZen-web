@@ -1,5 +1,9 @@
 # BareZen-web
 
+<div align="center">
+<img src="docs/image/logo.png" alt="BareZen-web" width="100%"/>
+</div>
+
 （此项目正在逐渐完善打磨中，拥有良好的开发骨架）
 
 BareZen-web 是一个轻量、模块化、插件化的 Java Web 框架，包名 `com.barezen`。它不依赖 Spring，核心只定义 HTTP 契约、路由、生命周期与插件 SPI；服务器、安全、数据访问、OpenAPI、静态资源等能力都由独立模块提供。
