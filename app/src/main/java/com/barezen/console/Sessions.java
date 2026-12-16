@@ -1,5 +1,7 @@
 package com.barezen.console;
 
+import com.barezen.json.Json;
+import com.barezen.json.JsonValue;
 import com.barezen.plugins.auth.AuthPlugin;
 import com.barezen.plugins.user.UserRepository;
 import com.barezen.security.Authentication;
@@ -17,7 +19,6 @@ import com.barezen.web.Response;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -48,24 +49,25 @@ final class Sessions {
 
   static Handler signIn(AuthPlugin auth, Audit audit) {
     return (request, parameters) -> {
-      String username = Json.formValue(request.body(), "username");
-      String password = Json.formValue(request.body(), "password");
+      String username = Forms.value(request.body(), "username");
+      String password = Forms.value(request.body(), "password");
       if (username == null || password == null || username.isBlank()) {
-        return json(400, Json.field("error", "username and password are both required"));
+        return json(400, Json.write(JsonValue.object().put("error", JsonValue.of("username and password are both required")).build()));
       }
       return auth.issueSession(username, password)
           .map(session -> {
             audit.publish(new Audit.SignedIn(session.principal().name()));
-            Map<String, String> fields = new LinkedHashMap<>();
-            fields.put("token", session.token().value());
-            fields.put("user", session.principal().name());
-            return json(200, Json.object(fields));
+            JsonValue fields = JsonValue.object()
+                .put("token", JsonValue.of(session.token().value()))
+                .put("user", JsonValue.of(session.principal().name()))
+                .build();
+            return json(200, Json.write(fields));
           })
           // 401, not 403: the password produced no identity, so there is no one to deny (ADR-0037). One answer for an
           // unknown user and a wrong password, because which half failed is a recon result.
           .orElseGet(() -> {
             audit.publish(new Audit.SignInRejected(username));
-            return json(401, Json.field("error", "credentials rejected"));
+            return json(401, Json.write(JsonValue.object().put("error", JsonValue.of("credentials rejected")).build()));
           });
     };
   }
@@ -103,10 +105,11 @@ final class Sessions {
     @Override
     public Response handle(Request request, Map<String, String> parameters, SecurityContext context) {
       String name = context.principal().map(Principal::name).orElse("anonymous");
-      Map<String, String> fields = new LinkedHashMap<>();
-      fields.put("user", name);
-      fields.put("permissions", String.join(",", People.grantsOf(users, name)));
-      return json(200, Json.object(fields));
+      JsonValue fields = JsonValue.object()
+          .put("user", JsonValue.of(name))
+          .put("permissions", JsonValue.of(String.join(",", People.grantsOf(users, name))))
+          .build();
+      return json(200, Json.write(fields));
     }
   }
 
@@ -141,12 +144,13 @@ final class Sessions {
       }
       SessionStore.Session session = current.orElseThrow();
       long seconds = Duration.between(clock.instant(), session.token().expiresAt()).getSeconds();
-      Map<String, String> fields = new LinkedHashMap<>();
-      fields.put("user", session.principal().name());
-      fields.put("expiresAt", session.token().expiresAt().toString());
-      fields.put("secondsLeft", Long.toString(Math.max(seconds, 0)));
-      fields.put("sessionsOpen", Integer.toString(sessions.size()));
-      return json(200, Json.object(fields));
+      JsonValue fields = JsonValue.object()
+          .put("user", JsonValue.of(session.principal().name()))
+          .put("expiresAt", JsonValue.of(session.token().expiresAt().toString()))
+          .put("secondsLeft", JsonValue.of(Long.toString(Math.max(seconds, 0))))
+          .put("sessionsOpen", JsonValue.of(Integer.toString(sessions.size())))
+          .build();
+      return json(200, Json.write(fields));
     }
   }
 
@@ -181,11 +185,12 @@ final class Sessions {
       return sessions.rotate(previous, Sessions.LIFETIME)
           .map(session -> {
             audit.publish(new Audit.SessionRotated(session.principal().name()));
-            Map<String, String> fields = new LinkedHashMap<>();
-            fields.put("token", session.token().value());
-            fields.put("user", session.principal().name());
-            fields.put("superseded", previous);
-            return json(200, Json.object(fields));
+            JsonValue fields = JsonValue.object()
+                .put("token", JsonValue.of(session.token().value()))
+                .put("user", JsonValue.of(session.principal().name()))
+                .put("superseded", JsonValue.of(previous))
+                .build();
+            return json(200, Json.write(fields));
           })
           .orElseGet(() -> plain(401, "Unauthorized"));
     }

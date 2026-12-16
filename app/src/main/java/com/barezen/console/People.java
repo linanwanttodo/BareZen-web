@@ -1,5 +1,7 @@
 package com.barezen.console;
 
+import com.barezen.json.Json;
+import com.barezen.json.JsonValue;
 import com.barezen.plugins.user.UserRepository;
 import com.barezen.security.Authentication;
 import com.barezen.security.Authorization;
@@ -17,7 +19,6 @@ import com.barezen.web.Router;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
@@ -85,13 +86,14 @@ final class People {
       // comparable; the database's row order is not a promise anyone made here.
       List<String> grants = grantsOf(users, asked);
       String caller = context.principal().map(Principal::name).orElse("anonymous");
-      Map<String, String> fields = new LinkedHashMap<>();
-      fields.put("user", asked);
-      fields.put("askedBy", caller);
-      fields.put("permissions", String.join(",", grants));
-      fields.put("count", Integer.toString(grants.size()));
+      JsonValue fields = JsonValue.object()
+          .put("user", JsonValue.of(asked))
+          .put("askedBy", JsonValue.of(caller))
+          .put("permissions", JsonValue.of(String.join(",", grants)))
+          .put("count", JsonValue.of(Integer.toString(grants.size())))
+          .build();
       return new Response(200, Headers.of("Content-Type", "application/json"),
-          Json.object(fields).getBytes(StandardCharsets.UTF_8));
+          Json.write(fields).getBytes(StandardCharsets.UTF_8));
     }
   }
 }

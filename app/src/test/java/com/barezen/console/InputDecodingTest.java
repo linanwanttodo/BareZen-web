@@ -33,7 +33,7 @@ class InputDecodingTest {
   void malformedFormIsMissing() {
     byte[] body = "username=%GG&password=x".getBytes(StandardCharsets.UTF_8);
 
-    assertThat(Json.formValue(body, "username")).isNull();
+    assertThat(Forms.value(body, "username")).isNull();
   }
 
   @Test
@@ -41,6 +41,6 @@ class InputDecodingTest {
   void validFormIsDecoded() {
     byte[] body = "username=ada+lovelace%21".getBytes(StandardCharsets.UTF_8);
 
-    assertThat(Json.formValue(body, "username")).isEqualTo("ada lovelace!");
+    assertThat(Forms.value(body, "username")).isEqualTo("ada lovelace!");
   }
 }

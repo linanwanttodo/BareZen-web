@@ -4,6 +4,8 @@ import com.barezen.core.plugin.Plugin;
 import com.barezen.core.plugin.PluginDescriptor;
 import com.barezen.data.Database;
 import com.barezen.data.RowMapper;
+import com.barezen.json.Json;
+import com.barezen.json.JsonValue;
 import com.barezen.security.Authentication;
 import com.barezen.security.Authorization;
 import com.barezen.security.Permission;
@@ -21,7 +23,6 @@ import com.barezen.web.Router;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -47,16 +48,16 @@ public final class ReportsPlugin implements Plugin, RouteContributor {
   private static final Permission WRITE = Permission.of("report:write");
 
   /** The one row shape this plugin reads, named so the filtered and unfiltered queries above read identically. */
-  private static final RowMapper<String> ROW = resultSet -> {
-    Map<String, String> row = new LinkedHashMap<>();
+  private static final RowMapper<JsonValue> ROW = resultSet -> {
     try {
-      row.put("id", Integer.toString(resultSet.getInt("id")));
-      row.put("title", resultSet.getString("title"));
-      row.put("body", resultSet.getString("body"));
+      return JsonValue.object()
+          .put("id", JsonValue.of(resultSet.getInt("id")))
+          .put("title", JsonValue.of(resultSet.getString("title")))
+          .put("body", JsonValue.of(resultSet.getString("body")))
+          .build();
     } catch (SQLException unreadable) {
       throw new IllegalStateException("a report row could not be read: " + unreadable.getMessage(), unreadable);
     }
-    return Json.object(row);
   };
 
   private final Database database;
@@ -134,7 +135,7 @@ public final class ReportsPlugin implements Plugin, RouteContributor {
       String pattern = "%" + filter.toLowerCase(Locale.ROOT) + "%";
       String where = filter.isEmpty() ? "" : " WHERE lower(title) LIKE ? OR lower(body) LIKE ?";
 
-      List<String> rows = filter.isEmpty()
+      List<JsonValue> rows = filter.isEmpty()
           ? database.query("SELECT id, title, body FROM reports ORDER BY id LIMIT ? OFFSET ?",
               ROW, limit.value(), offset.value())
           : database.query("SELECT id, title, body FROM reports" + where + " ORDER BY id LIMIT ? OFFSET ?",
@@ -149,7 +150,11 @@ public final class ReportsPlugin implements Plugin, RouteContributor {
           .with("X-Reader", name)
           .with("X-Total-Count", Integer.toString(total))
           .with("X-Page-Size", Integer.toString(rows.size()));
-      return new Response(200, headers, Json.array(rows).getBytes(StandardCharsets.UTF_8));
+      var all = JsonValue.array();
+    for (JsonValue row : rows) {
+      all.add(row);
+    }
+    return new Response(200, headers, Json.write(all.build()).getBytes(StandardCharsets.UTF_8));
     }
   }
 
@@ -169,12 +174,12 @@ public final class ReportsPlugin implements Plugin, RouteContributor {
         // knows its own ids are numbers, so only it can answer 400.
         return plain(400, "Bad Request");
       }
-      List<String> rows = database.query("SELECT id, title, body FROM reports WHERE id = ?", ROW, id.get());
+      List<JsonValue> rows = database.query("SELECT id, title, body FROM reports WHERE id = ?", ROW, id.get());
       if (rows.isEmpty()) {
         return plain(404, "Not Found");
       }
       return new Response(200, Headers.of("Content-Type", "application/json"),
-          rows.get(0).getBytes(StandardCharsets.UTF_8));
+          Json.write(rows.get(0)).getBytes(StandardCharsets.UTF_8));
     }
   }
 
@@ -188,8 +193,8 @@ public final class ReportsPlugin implements Plugin, RouteContributor {
 
     @Override
     public Response handle(Request request, Map<String, String> parameters, SecurityContext context) {
-      String title = Json.formValue(request.body(), "title");
-      String body = Json.formValue(request.body(), "body");
+      String title = Forms.value(request.body(), "title");
+      String body = Forms.value(request.body(), "body");
       if (title == null || body == null || title.isBlank()) {
         // 400 for a body that does not describe a report; the 413 case is the adapter's, above this same route.
         return plain(400, "Bad Request");
@@ -201,7 +206,10 @@ public final class ReportsPlugin implements Plugin, RouteContributor {
       int id = database.query("SELECT MAX(id) FROM reports", ROW_COUNT).get(0);
       audit.publish(new Audit.ReportAdded(id, title));
       return new Response(201, Headers.of("Content-Type", "application/json"),
-          Json.object(Map.of("id", Integer.toString(id), "status", "created")).getBytes(StandardCharsets.UTF_8));
+          Json.write(JsonValue.object()
+              .put("id", JsonValue.of(id))
+              .put("status", JsonValue.of("created"))
+              .build()).getBytes(StandardCharsets.UTF_8));
     }
   }
 

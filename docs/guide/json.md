@@ -86,6 +86,8 @@ try {
 - 不支持 JSON Pointer / JSONPath / Schema 校验 / 数据绑定，这些都等真实消费者先出现。
 - OpenAPI 文档生成已迁到本模块：`OpenApiJson` 构建 `JsonValue` 树后由 `Json.write` 渲染，模块内旧的包私有
   `JsonWriter` 连同它的 7 个测试一起删除；`OpenApiDocumentTest` 的字节级断言原样通过，证明确定性没有变化。
-- 控制台与 TestKit 仍各自持有私有 JSON 代码，新代码使用本模块，旧消费者在自己的阶段迁移。
+- 控制台已迁到本模块：私有 JSON 写手删除，页面视图改为 `JsonValue` 树 + `Json.write`，表单读取独立成
+  `Forms` 类（表单不是 JSON）；`ConsoleTest` 的断言原样通过，视图仍是字符串形态（`"count":"0"`）。
+  TestKit 仍持有私有读取器，那是 ADR-0044 的决定，迁移需先修订该 ADR。
 
 对应决策：[ADR-0058](../adr/0058-json-is-its-own-zero-dependency-module.md)、[ADR-0018](../adr/0018-http-is-a-contract-not-a-server.md) 第 12 项、[ADR-0051](../adr/0051-static-content-is-one-handler-per-file.md)（能力模块先例）、[ADR-0001](../adr/0001-core-third-party-dependency-is-slf4j-api-only.md)（没有 Jackson 的原因）。

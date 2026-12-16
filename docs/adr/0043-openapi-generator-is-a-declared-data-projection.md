@@ -38,6 +38,13 @@ schema for `1XX`/individual 1xx codes and 205, as well as the existing 204/304 r
 `1XX`, `103`, `204`, `205` and `304`; before the change it reported that `1XX`, `103` and `205` wrongly accepted a
 schema. A `2XX` wildcard remains allowed to describe a body because not every 2xx status is bodyless.
 
+**Amendment (2026-12-16): the emitter is `Json.write`, not a private writer.** JSON capability became its own
+zero-dependency module (ADR-0058), and the document generator was its first consumer: `OpenApiJson` now builds a
+`JsonValue` tree and renders it with `Json.write`, while the package-private `JsonWriter` and its 7 tests are
+deleted. The golden-byte and determinism tests pass unmodified — which is the proof that §3 and §7 rested on the
+model's order all along, not on the writer's implementation. The escaping promise moved with the bytes: `Json.write`
+keeps the shortest-escape rule and additionally refuses lone surrogates instead of emitting them.
+
 ## Consequences
 
 The fence stays provable without a new rule: the 7 ADR-0042 ArchUnit rules already cover every class under `com.barezen..`, and the generator passed them unchanged — rule ① stays green because nothing outside plugins imports these types, rule ⑥ stays green because the model is immutable records and final holders. Serving is free: `handler()` is a `com.barezen.web.Handler`, so the OpenAPI document reaches clients through the framework's one request path, including through `SecurityMiddleware` if the application protects it. The cost of declared data is a second list (the schema beside the Java type) kept aligned by the application's own code — the same trade ADR-0019 made for routes, with the same mitigation: everything one operation needs is written at one location. JSON-only means a YAML fan will require re-opening this ADR, not just adding a file.
@@ -48,7 +55,7 @@ The document is a statement about the API; every refusal in §6 exists so the st
 
 ## Testing
 
-`OpenApiDocumentTest` (20): the six categories as six named tests, the component-key grammar refusal, golden-byte rendering of the minimum and the full document (every subset feature visible), declared details (parameter description, body description, `nullable`, `boolean`) pinned to their own golden, determinism under re-ordered assembly, `$ref`-cycle termination proven by the test completing, path-parameter refusals in both directions, the one-way projection against a real collector, and the served bytes through a real `Router`. `OpenApiModelTest` (30) and `JsonWriterTest` (7) close construction-time and emitter-level misuse, and `ReadmeDocumentExampleTest` (1) executes the README snippet verbatim. Stage 2.14-G ran 8 mutations — drop endpoint, drop response, drop parameter, change method, wrong path parameter, wrong schema type, non-deterministic ordering, invalid security requirement — all 8 killed, every file restored byte-identical. Two generator bugs were found by these tests first and fixed from measurement: the duplicate-path guard used `List.add` (always `true`) instead of `Set.add`, and reference resolution did not walk into `array`/`properties` nesting.
+`OpenApiDocumentTest` (20): the six categories as six named tests, the component-key grammar refusal, golden-byte rendering of the minimum and the full document (every subset feature visible), declared details (parameter description, body description, `nullable`, `boolean`) pinned to their own golden, determinism under re-ordered assembly, `$ref`-cycle termination proven by the test completing, path-parameter refusals in both directions, the one-way projection against a real collector, and the served bytes through a real `Router`. `OpenApiModelTest` (30) and `JsonWriterTest` (7) close construction-time and emitter-level misuse, and `ReadmeDocumentExampleTest` (1) executes the README snippet verbatim. (The 7 `JsonWriterTest` items were deleted on 2026-12-16 with the ADR-0058 migration; the module's own `JsonTest` covers the writing surface.) Stage 2.14-G ran 8 mutations — drop endpoint, drop response, drop parameter, change method, wrong path parameter, wrong schema type, non-deterministic ordering, invalid security requirement — all 8 killed, every file restored byte-identical. Two generator bugs were found by these tests first and fixed from measurement: the duplicate-path guard used `List.add` (always `true`) instead of `Set.add`, and reference resolution did not walk into `array`/`properties` nesting.
 
 ## Non-goals
 
@@ -57,6 +64,8 @@ YAML; HTML/ReDoc/Swagger-UI serving; a scanner of any kind; `cookie` parameters;
 ## Reopening trigger
 
 A named consumer for any non-goal (a client generator needing YAML, an OAuth provider needing its scheme); a real reflection request that arrives *with* all four directive conditions as acceptance tests, not as intentions; the first feature that would make `JsonWriter`'s escaping promise insufficient (then the question is a library, per option C's reasoning, re-argued); or any proposal to move the generator out of the plugins namespace, which re-opens ADR-0042 rule ① with it.
+
+Amended on 2026-12-16: the third trigger's object no longer exists — the emitter is `Json.write` in `barezen-json` (ADR-0058), whose write surface also refuses lone surrogates; an insufficiency is now re-argued against that module, not against a private writer.
 
 ## Related Decisions
 

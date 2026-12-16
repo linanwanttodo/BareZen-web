@@ -55,6 +55,10 @@
       <groupId>com.barezen</groupId>
       <artifactId>barezen-plugins</artifactId>
     </dependency>
+    <dependency>
+      <groupId>com.barezen</groupId>
+      <artifactId>barezen-json</artifactId>
+    </dependency>
 
     <!--
       The application names its own database, which is exactly the choice ADR-0038 forbids a framework module from

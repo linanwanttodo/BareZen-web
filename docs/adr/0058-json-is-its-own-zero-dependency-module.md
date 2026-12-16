@@ -105,6 +105,11 @@ have.
 - The console and TestKit keep their private JSON code. This module does not refactor them in the same
   change: each is a working consumer with its own tests, and replacing three parsers in one commit would mix a new
   capability with a migration. New consumers use this module; existing ones migrate when their own phase opens.
+- **The console migrated second** (same day, its own commit). The console's private writer is deleted; its JSON
+  views are `JsonValue` trees rendered by `Json.write`, and the form reader moves to a local `Forms` class — a form
+  is not JSON, so parsing one was never the writer's job. The writer only ever emitted flat string objects, and
+  those views stay string-typed (`"count":"0"`, not `"count":0`); `ConsoleTest`'s assertions pass unmodified, which
+  is the byte-equivalence proof. The TestKit remains: its reader is a deliberate ADR-0044 decision.
 - **The OpenAPI generator migrated first** (same day, its own commit). `OpenApiJson` now builds a `JsonValue` tree
   and renders it with `Json.write`; the package-private `JsonWriter` and its 7 tests are deleted. ADR-0043's
   byte-determinism promise survives because the emitter preserves member order and emits no insignificant

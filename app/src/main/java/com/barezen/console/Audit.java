@@ -1,14 +1,14 @@
 package com.barezen.console;
 
 import com.barezen.core.event.EventBus;
+import com.barezen.json.Json;
+import com.barezen.json.JsonValue;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
-import java.util.Map;
 
 /**
  * The audit trail: domain events published onto the framework's event bus and read back as JSON.
@@ -154,11 +154,15 @@ public final class Audit {
   /** Render the trail as the JSON the page shows, newest first because a reader wants what just happened. */
   public String toJson() {
     List<Entry> snapshot = entries();
-    List<String> rows = new ArrayList<>(snapshot.size());
+    var rows = JsonValue.array();
     for (int index = snapshot.size() - 1; index >= 0; index--) {
       Entry entry = snapshot.get(index);
-      rows.add(Json.object(Map.of("kind", entry.kind(), "subject", entry.subject(), "at", entry.at().toString())));
+      rows.add(JsonValue.object()
+          .put("kind", JsonValue.of(entry.kind()))
+          .put("subject", JsonValue.of(entry.subject()))
+          .put("at", JsonValue.of(entry.at().toString()))
+          .build());
     }
-    return Json.array(rows);
+    return Json.write(rows.build());
   }
 }

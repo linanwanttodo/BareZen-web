@@ -85,6 +85,10 @@ to.
 - The OpenAPI generator is the module's first migrated consumer: `OpenApiJson` builds a `JsonValue` tree and renders
   it with `Json.write`, the package-private `JsonWriter` and its 7 tests are deleted, and `barezen-plugins` stays
   green at 118 tests with the byte-determinism assertions unmodified.
+- The console is the second migrated consumer: its private JSON writer is deleted in favour of `JsonValue` trees
+  rendered by `Json.write`, the form reader becomes a local `Forms` class (a form is not JSON), and the views stay
+  string-typed so `ConsoleTest`'s assertions pass unmodified — 37 green in `barezen-app`. The TestKit keeps its
+  reader per ADR-0044.
 
 ### Phase 4.3 — Seven Pages, and the Credential Problem They Bring (2026-10-07)
 
