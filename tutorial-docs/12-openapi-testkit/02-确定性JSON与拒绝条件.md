@@ -119,7 +119,7 @@ mvn -o -B -ntp -pl framework/barezen-plugins -am test \
 
 这组共 51 项：OpenApiModel 30、OpenApiDocument 20、README example 1（写出侧另外由 `barezen-json` 自己的 6 个 Writing 测试覆盖）；本章统一检查点中全部通过。`OpenApiDocumentTest.Determinism` 改变 operation 装配顺序，`responseOrderIsDeclaredOrderInOutput` 固定 404 在 200 前；`orderIsDefinedNotAccidental` 检查 `/alpha` 在 `/mike` 前、DELETE 在 GET 前。它们分别防止“无序但偶尔相同”和“排序过度”两种回归。
 
-原先 `JsonWriterTest` 的 Output/Misuse 7 项随迁移删除，职责回到模块层：`barezen-json` 的 `JsonTest.Writing` 4 项加字符串转义测试覆盖同样的对象/数组顺序、嵌套空容器、最短转义与非 ASCII 原样保留，孤立代理项的写出现在抛 `JsonException`。
+原先 `JsonWriterTest` 的 Output/Misuse 7 项随迁移删除，职责回到模块层：`barezen-json` 的 `JsonTest.Writing` 6 项覆盖同样的对象/数组顺序、嵌套空容器、最短转义与非 ASCII 原样保留，孤立代理项的写出现在抛 `JsonException`。
 
 还要做两个手工反例。第一，把 `/users/{id}` 与 `/users/id` 同时放入 document，应得到 `getUsersId` 碰撞，而不是两条 operation 都被接受。第二，构造 `Schema.object(List.of(new Schema.Property("friends", Schema.array(Schema.ref("User")), false)))`，把它注册为 `User`，生成必须返回，并且 JSON 中 User 的 required 列表只出现一次。前者检验跨模板 identity，后者检验结构性终止，二者都不能只靠代码阅读宣布成立。
 
