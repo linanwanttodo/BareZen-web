@@ -67,6 +67,17 @@
       </dependency>
 
       <!--
+        JSON parsing and writing (ADR-0058): a strict RFC 8259 tree reader with a bounded stack and a canonical
+        writer. Zero dependencies, not even the web contract — a pure-data application can carry it alone, and an
+        HTTP application composes it with barezen-web at its own assembly.
+      -->
+      <dependency>
+        <groupId>com.barezen</groupId>
+        <artifactId>barezen-json</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+
+      <!--
         Security middleware on the web contract (Phase 2.11). It depends on barezen-web, never on an adapter,
         so an application wires it around a Router without taking a server dependency.
       -->

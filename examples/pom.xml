@@ -43,6 +43,10 @@
     </dependency>
     <dependency>
       <groupId>com.barezen</groupId>
+      <artifactId>barezen-json</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.barezen</groupId>
       <artifactId>barezen-security</artifactId>
     </dependency>
     <dependency>
