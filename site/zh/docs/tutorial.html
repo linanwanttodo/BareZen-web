@@ -326,9 +326,9 @@ public class UserHandlers {
         return SecuredHandler.authenticated(inner);
     }
 
-    // 简单 JSON 解析器占位符 - 在生产中使用真实的库
+    // 简单 JSON 解析器占位符 - 在生产中使用 barezen-json
     private Map&lt;String, String&gt; parseJson(byte[] body) {
-        // 在生产中，使用 Jackson、Gson 或类似的库
+        // 在生产中，使用 com.barezen.json.Json（见 JSON 一页）或任何你偏好的库
         return Map.of();
     }
 }</code></pre>

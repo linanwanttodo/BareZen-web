@@ -326,9 +326,9 @@ public class UserHandlers {
         return SecuredHandler.authenticated(inner);
     }
 
-    // Simple JSON parser placeholder - use a real library in production
+    // Simple JSON parser placeholder - use barezen-json in production
     private Map&lt;String, String&gt; parseJson(byte[] body) {
-        // In production, use Jackson, Gson, or similar
+        // In production, use com.barezen.json.Json (see the JSON page) or any library you prefer
         return Map.of();
     }
 }</code></pre>

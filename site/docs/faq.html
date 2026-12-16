@@ -230,7 +230,7 @@ barezen.http.jdk.tls.keystorePassword=changeit</code></pre>
   <ul>
     <li>Write a handler wrapper for cross-cutting concerns (logging, CORS, rate limiting).</li>
     <li>Write a RouteContributor for plugin-style route additions.</li>
-    <li>Use a standard Java library (Jackson for JSON, HikariCP for pooling) alongside BareZen.</li>
+    <li>Use <code>barezen-json</code> for JSON, or a standard Java library (Jackson, HikariCP for pooling) alongside BareZen.</li>
   </ul>
   <p>The framework provides the contract (Request, Response, Handler, Router) and lets you fill in the rest.</p>
 
