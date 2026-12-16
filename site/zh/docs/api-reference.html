@@ -31,7 +31,7 @@
 </header>
 <main>
   <h1>API 参考</h1>
-  <p class="lede">九个 BareZen 模块中所有公共类和接口的完整索引。</p>
+  <p class="lede">十个 BareZen 模块中所有公共类和接口的完整索引。</p>
 
   <h2>barezen-core</h2>
   <p>基础：生命周期、配置、DI、事件、线程。</p>
@@ -156,6 +156,14 @@
     <tr><td><code>StaticContent</code></td><td>静态工具。<code>file(Path)</code> 推断内容类型。<code>file(Path, String)</code> 带显式类型。<code>resource(ClassLoader, String)</code> 及显式类型重载提供冻结的类路径资产。<code>contentTypeOf(String)</code> 将扩展名映射到 MIME 类型。Handler 提供 ETag、条件 GET（仅 GET/HEAD）、GET 上的单字节范围（206/416）。</td></tr>
   </table>
 
+  <h2>barezen-json</h2>
+  <p>严格的 JSON 解析与写出。零依赖，连 web 契约都不依赖（ADR-0058）。</p>
+  <table>
+    <tr><th>类型</th><th>说明</th></tr>
+    <tr><td><code>Json</code></td><td>静态入口：<code>parse(String)</code>、<code>write(JsonValue)</code>、嵌套上限 <code>MAX_DEPTH</code>（64）。</td></tr>
+    <tr><td><code>JsonValue</code></td><td>解析得到的值：对象、数组、字符串、数字、true、false 或 null。工厂：<code>of(String)</code>、<code>ofNumber(String)</code>、<code>of(long/int/double)</code>，常量 <code>NULL</code>/<code>TRUE</code>/<code>FALSE</code>，构建器 <code>object()</code>/<code>array()</code>。读取方法返回 <code>Optional</code>：<code>asString()</code>、<code>asNumberText()</code>、<code>asLong()</code>、<code>asDouble()</code>、<code>asBoolean()</code>。导航：<code>at(String)</code> 点路径。视图：<code>members()</code>、<code>elements()</code> 按文档顺序且不可变。</td></tr>
+  </table>
+
   <h2>barezen-testkit</h2>
   <p>集成测试工具。</p>
   <table>
@@ -185,6 +193,7 @@
     <tr><td><code>ConfigurationException</code></td><td>core</td><td>值无法转换为键声明的类型</td></tr>
     <tr><td><code>ThreadCapabilityUnavailableException</code></td><td>core</td><td>请求虚拟线程但 JVM 不支持</td></tr>
     <tr><td><code>DataAccessException</code></td><td>data</td><td>带上下文的 SQLException 包装</td></tr>
+    <tr><td><code>JsonException</code></td><td>json</td><td>解析失败携带字符位置，或写出失败（孤立代理项）</td></tr>
     <tr><td><code>AssertionException</code></td><td>testkit</td><td>测试断言失败</td></tr>
     <tr><td><code>TestRequestFailedException</code></td><td>testkit</td><td>对 TestServer 的 HTTP 请求失败</td></tr>
   </table>

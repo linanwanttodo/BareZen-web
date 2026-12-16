@@ -31,7 +31,7 @@
 </header>
 <main>
   <h1>API reference</h1>
-  <p class="lede">Complete index of all public classes and interfaces across the nine BareZen modules.</p>
+  <p class="lede">Complete index of all public classes and interfaces across the ten BareZen modules.</p>
 
   <h2>barezen-core</h2>
   <p>Foundation: lifecycle, configuration, DI, events, threading.</p>
@@ -156,6 +156,14 @@
     <tr><td><code>StaticContent</code></td><td>Static utility. <code>file(Path)</code> infers content type. <code>file(Path, String)</code> with explicit type. <code>resource(ClassLoader, String)</code> and its explicit-type overload serve a frozen classpath asset. <code>contentTypeOf(String)</code> maps extension to MIME type. Handlers answer ETag, conditional GET (GET/HEAD only), one byte range on GET with 206/416.</td></tr>
   </table>
 
+  <h2>barezen-json</h2>
+  <p>Strict JSON parsing and writing. No dependencies, not even the web contract (ADR-0058).</p>
+  <table>
+    <tr><th>Type</th><th>Description</th></tr>
+    <tr><td><code>Json</code></td><td>Static entry points: <code>parse(String)</code>, <code>write(JsonValue)</code>, <code>MAX_DEPTH</code> (64).</td></tr>
+    <tr><td><code>JsonValue</code></td><td>A parsed value: object, array, string, number, true, false or null. Factories: <code>of(String)</code>, <code>ofNumber(String)</code>, <code>of(long/int/double)</code>, constants <code>NULL</code>/<code>TRUE</code>/<code>FALSE</code>, builders <code>object()</code>/<code>array()</code>. Accessors return <code>Optional</code>: <code>asString()</code>, <code>asNumberText()</code>, <code>asLong()</code>, <code>asDouble()</code>, <code>asBoolean()</code>. Navigation: <code>at(String)</code> dot-path. Views: <code>members()</code>, <code>elements()</code> in document order, unmodifiable.</td></tr>
+  </table>
+
   <h2>barezen-testkit</h2>
   <p>Integration testing tools.</p>
   <table>
@@ -185,6 +193,7 @@
     <tr><td><code>ConfigurationException</code></td><td>core</td><td>Value cannot be converted to key's declared type</td></tr>
     <tr><td><code>ThreadCapabilityUnavailableException</code></td><td>core</td><td>Virtual threads requested but JVM doesn't support them</td></tr>
     <tr><td><code>DataAccessException</code></td><td>data</td><td>SQLException wrapped with context</td></tr>
+    <tr><td><code>JsonException</code></td><td>json</td><td>Parse failure with the character position, or a write failure (lone surrogate)</td></tr>
     <tr><td><code>AssertionException</code></td><td>testkit</td><td>Test assertion failed</td></tr>
     <tr><td><code>TestRequestFailedException</code></td><td>testkit</td><td>HTTP request to TestServer failed</td></tr>
   </table>
