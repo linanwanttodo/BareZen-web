@@ -82,6 +82,9 @@ to.
 - `examples/json` adds a `POST /echo` route on the public contract: a malformed body answers 400 naming the parse
   position, a well-formed document without a string `name` answers 422, and a valid one is echoed in member order
   — 5 socket-level tests through the TestKit. The module carries 29 tests and 6 architecture rules.
+- The OpenAPI generator is the module's first migrated consumer: `OpenApiJson` builds a `JsonValue` tree and renders
+  it with `Json.write`, the package-private `JsonWriter` and its 7 tests are deleted, and `barezen-plugins` stays
+  green at 118 tests with the byte-determinism assertions unmodified.
 
 ### Phase 4.3 — Seven Pages, and the Credential Problem They Bring (2026-10-07)
 

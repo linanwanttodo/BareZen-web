@@ -49,7 +49,7 @@
       <tr><td><code>barezen-data</code></td><td><strong>nothing</strong></td><td><code>Database(DataSource)</code>, the transaction whose deciders are package-private, the migration history table</td></tr>
       <tr><td><code>barezen-content</code></td><td>web</td><td>static files: one handler per route, an ETag from the bytes, a body-free 304</td></tr>
       <tr><td><code>barezen-json</code></td><td><strong>nothing</strong></td><td>JSON: a strict RFC 8259 reader with a 64-level bound, an order-preserving tree, source-text numbers, and a canonical writer (ADR-0058)</td></tr>
-      <tr><td><code>barezen-plugins</code></td><td>core, web, security, data</td><td>the auth, user and OpenAPI plugins, the route narrowing, and the document generator</td></tr>
+      <tr><td><code>barezen-plugins</code></td><td>core, web, security, data, json</td><td>the auth, user and OpenAPI plugins, the route narrowing, and the document generator</td></tr>
       <tr><td><code>barezen-testkit</code></td><td>core, web, http-jdk, security, data</td><td>a test tool that binds the real adapter; the framework may not depend on it, by rule</td></tr>
       <tr><td><code>examples</code></td><td>public API only</td><td>the leaf: nine runnable programs, one per shipped capability (ADR-0045)</td></tr>
       <tr><td><code>app</code></td><td>web, core, http-jdk, content, security, data, plugins, H2 (the app names it)</td><td>the console: seven pages over thirty-one routes, a bearer session, a plugin-contributed endpoint, an audit stream and a Content-Security-Policy — the consumer ADR-0016 asked for, built without changing the framework (ADR-0055, ADR-0056, ADR-0057)</td></tr>

@@ -48,7 +48,7 @@
       <tr><td><code>barezen-data</code></td><td><strong>谁都不依赖</strong></td><td><code>Database(DataSource)</code>、那个决定权是包私有的事务、迁移历史表</td></tr>
       <tr><td><code>barezen-content</code></td><td>web</td><td>静态文件：一个文件一条路由、由字节算出的 ETag、不带 body 的 304</td></tr>
       <tr><td><code>barezen-json</code></td><td><strong>谁都不依赖</strong></td><td>JSON：严格 RFC 8259 读取、64 层嵌套上限、保留文档顺序的树、数字保留源文本、规范写出（ADR-0058）</td></tr>
-      <tr><td><code>barezen-plugins</code></td><td>core、web、security、data</td><td>auth、user、OpenAPI 三个插件、路由的收窄，以及文档生成器</td></tr>
+      <tr><td><code>barezen-plugins</code></td><td>core、web、security、data、json</td><td>auth、user、OpenAPI 三个插件、路由的收窄，以及文档生成器</td></tr>
       <tr><td><code>barezen-testkit</code></td><td>core、web、http-jdk、security、data</td><td>一个会绑定真实适配器的测试工具；按规则，框架不许依赖它</td></tr>
       <tr><td><code>examples</code></td><td>只用公共 API</td><td>那个叶子：九个可运行程序，一个对应一项出货能力（ADR-0045）</td></tr>
       <tr><td><code>app</code></td><td>web、core、http-jdk、content、security、data、plugins、H2（由应用点名）</td><td>控制台：七个页面、三十一条路由、bearer 会话、由插件贡献的端点、审计流与一条 Content-Security-Policy —— 就是 ADR-0016 要的那个消费者，而且搭建过程没改框架（ADR-0055、ADR-0056、ADR-0057）</td></tr>

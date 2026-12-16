@@ -16,11 +16,11 @@
 
 Operation 则保留参数、响应和 security requirement 的声明顺序。响应存储用 `LinkedHashMap`，构造后包在 `Collections.unmodifiableMap` 中。这里不能随便换成 `Map.copyOf`：虽然它返回不可变 map，但当前实现不能依赖它保留 `LinkedHashMap` 的迭代顺序。代码注释明确写出了这个约束，测试则用 404 在 200 之前的完整片段固定输出。
 
-第二项设计是 emitter 不引入第三方 JSON 库。任何通用库都可能拥有自己的 map 策略、数字格式、转义规则和空白输出；即使今天配置成固定顺序，升级后也需要重新证明。当前 emitter 只有字符串、布尔、对象和数组值，模型已经完成全部语义，因此一小段 package-private writer 足以把顺序变成代码中的调用顺序。`JsonWriter` 不公开，应用依赖的是 `ApiDocument.toJson()`，而不是一个需要永久维护的通用 JSON API。
+第二项设计是 emitter 不引入第三方 JSON 库。任何通用库都可能拥有自己的 map 策略、数字格式、转义规则和空白输出；即使今天配置成固定顺序，升级后也需要重新证明。这一阶段的做法是一小段 package-private writer：模型已经完成全部语义，writer 只要把顺序变成代码中的调用顺序。后续演进值得记住：JSON 能力后来独立成零依赖的 `barezen-json` 模块（[ADR-0058](../../docs/adr/0058-json-is-its-own-zero-dependency-module.md)），`JsonWriter` 被删除，`OpenApiJson` 改为构建 `JsonValue` 树、由 `Json.write` 渲染；golden 字节测试原样通过，证明“确定性来自模型顺序”这个论证从未依赖写手的具体实现。
 
-手写 emitter 的最小状态是容器栈。每个 frame 记住自己是 array 还是 object，以及是否已经写过第一个成员。object 的逗号由 `field(name)` 写，array 的逗号由 `valueStart()` 写；否则对象值前可能多一个逗号，或者数组元素粘在一起。关闭容器时还要检查类型与栈顶，`finish()` 拒绝未闭合结构。这个实现不是为了支持任意文档，而是为了让当前渲染调用序列一旦写错就立即失败，而不是悄悄产出半个 JSON。
+手写 emitter 的最小状态是容器栈。每个 frame 记住自己是 array 还是 object，以及是否已经写过第一个成员。object 的逗号由 `field(name)` 写，array 的逗号由 `valueStart()` 写；否则对象值前可能多一个逗号，或者数组元素粘在一起。关闭容器时还要检查类型与栈顶，`finish()` 拒绝未闭合结构。这个实现不是为了支持任意文档，而是为了让当前渲染调用序列一旦写错就立即失败，而不是悄悄产出半个 JSON。（这段栈检查随着迁移一起消失：`JsonValue` 的构建器拒绝重复键、`Json.write` 从不可变 `LinkedHashMap`/`List` 视图迭代输出，渲染出错的路径变成了构建期拒绝——同样的“误用立即失败”，不同的位置。）
 
-转义也要固定。双引号、反斜线、退格、换行、回车、制表符使用常见短转义；其余小于 `0x20` 的字符写成四位小写 `\u00xx`。Locale 固定为 ROOT，避免不同运行环境改变十六进制文本。当前 writer 不提供 number/null 方法，因为模型中的布尔是显式 primitive，可选字段通过“不输出”表达，`$ref` 与 status code 都是字符串。限制 API 反而缩小了需要证明的格式面。
+转义也要固定。双引号、反斜线、退格、换行、回车、制表符使用常见短转义；其余小于 `0x20` 的字符写成四位小写 `\u00xx`。Locale 固定为 ROOT，避免不同运行环境改变十六进制文本。当时的 writer 不提供 number/null 方法，因为模型中的布尔是显式 primitive，可选字段通过“不输出”表达，`$ref` 与 status code 都是字符串。限制 API 反而缩小了需要证明的格式面。迁移后这份转义承诺由 `Json.write` 继续持有（它还要多处理一件事：字符串含孤立代理项时抛出 `JsonException`，而不是输出任何字符集都不定义的字节）。
 
 第三项设计是六类拒绝。它们不是随意挑选的检查，而是“一份文档可能教客户端做错什么”的分类：
 
@@ -69,22 +69,21 @@ for (Operation operation : builder.operations) {
 
 引用检查位于 [ApiDocument.java:101](../../framework/barezen-plugins/src/main/java/com/barezen/plugins/openapi/ApiDocument.java#L101)。它遍历 operation 的 parameters、requestBody、responses，再遍历每个 security requirement，最后检查组件 schema 自身。任何 `$ref` 不存在都会抛出包含使用位置与目标名的 `IllegalArgumentException`。security 则只检查 scheme name 是否声明；当前 bearer scheme 不是 OAuth2，因此 `Security.Requirement.of` 直接拒绝非空 scopes，不会输出 OpenAPI 3.0.3 禁止的 scope 数组。
 
-渲染入口 [OpenApiJson.java:28](../../framework/barezen-plugins/src/main/java/com/barezen/plugins/openapi/OpenApiJson.java#L28) 先写 `openapi`，再写 `info`，然后按 document 顺序写 servers、paths、components、tags。空 servers/components/tags 不输出，避免制造无意义字段。operation 的字段顺序固定为 operationId、summary、tags、parameters、requestBody、security、responses；response 先写 description，有 body schema 才写 content。
+渲染入口 [OpenApiJson.java:33](../../framework/barezen-plugins/src/main/java/com/barezen/plugins/openapi/OpenApiJson.java#L33) 先写 `openapi`，再写 `info`，然后按 document 顺序写 servers、paths、components、tags。空 servers/components/tags 不输出，避免制造无意义字段。operation 的字段顺序固定为 operationId、summary、tags、parameters、requestBody、security、responses；response 先写 description，有 body schema 才写 content。迁移后的写法是 `JsonValue.object().put(...)` 依次建树，最后一行 [OpenApiJson.java:93](../../framework/barezen-plugins/src/main/java/com/barezen/plugins/openapi/OpenApiJson.java#L93) 把树交给 `Json.write`。
 
-schema 的 REFERENCE 分支只有五条有效语句：
+schema 的 REFERENCE 分支只有一个表达式：
 
 ```java
 if (schema.type() == Schema.SchemaType.REFERENCE) {
-  w.objectStart();
-  w.field("$ref").string("#/components/schemas/" + schema.refName());
-  w.objectEnd();
-  return;
+  return JsonValue.object()
+      .put("$ref", JsonValue.of("#/components/schemas/" + schema.refName()))
+      .build();
 }
 ```
 
-它位于 [OpenApiJson.java:175](../../framework/barezen-plugins/src/main/java/com/barezen/plugins/openapi/OpenApiJson.java#L175)。正因为这里没有递归查找目标，`User.friends = array(ref User)` 只展开一次 User 组件，friends 节点保持引用字符串。`nullable` 只在显式 true 时输出；required 来自 property flags，不另存一份列表。
+它位于 [OpenApiJson.java:174](../../framework/barezen-plugins/src/main/java/com/barezen/plugins/openapi/OpenApiJson.java#L174)。正因为这里没有递归查找目标，`User.friends = array(ref User)` 只展开一次 User 组件，friends 节点保持引用字符串。`nullable` 只在显式 true 时输出；required 来自 property flags，不另存一份列表。
 
-`JsonWriter` 的关键不是转义，而是分隔符所有权。[JsonWriter.java:52](../../framework/barezen-plugins/src/main/java/com/barezen/plugins/openapi/JsonWriter.java#L52) 的 `field` 只在 object frame 中写逗号、键名和冒号；[JsonWriter.java:100](../../framework/barezen-plugins/src/main/java/com/barezen/plugins/openapi/JsonWriter.java#L100) 的 `valueStart` 只在 array frame 中写逗号。把两者合并会很难判断一个值究竟位于对象还是数组，当前拆分让误用立即抛出 `IllegalStateException`。
+写出侧的关键不是转义，而是分隔符所有权。[Json.java:385](../../framework/barezen-json/src/main/java/com/barezen/json/Json.java#L385) 的 `appendObject` 只在成员之间写逗号、键名和冒号，[Json.java:400](../../framework/barezen-json/src/main/java/com/barezen/json/Json.java#L400) 的 `appendArray` 只在元素之间写逗号；误用不再可能，因为调用者交给它的是已经完成的不可变树，而不是一个可以乱序调用的状态机。
 
 最小 document 的 golden bytes 是很好的整体验收：
 
@@ -115,12 +114,12 @@ if (schema.type() == Schema.SchemaType.REFERENCE) {
 ```bash
 mvn -o -B -ntp -pl framework/barezen-plugins -am test \
   -Dsurefire.failIfNoSpecifiedTests=false \
-  -Dtest=OpenApiModelTest,OpenApiDocumentTest,JsonWriterTest,ReadmeDocumentExampleTest
+  -Dtest=OpenApiModelTest,OpenApiDocumentTest,ReadmeDocumentExampleTest
 ```
 
-这组共 58 项：OpenApiModel 30、OpenApiDocument 20、JsonWriter 7、README example 1；本章统一检查点中全部通过。`OpenApiDocumentTest.Determinism` 改变 operation 装配顺序，`responseOrderIsDeclaredOrderInOutput` 固定 404 在 200 前；`orderIsDefinedNotAccidental` 检查 `/alpha` 在 `/mike` 前、DELETE 在 GET 前。它们分别防止“无序但偶尔相同”和“排序过度”两种回归。
+这组共 51 项：OpenApiModel 30、OpenApiDocument 20、README example 1（写出侧另外由 `barezen-json` 自己的 6 个 Writing 测试覆盖）；本章统一检查点中全部通过。`OpenApiDocumentTest.Determinism` 改变 operation 装配顺序，`responseOrderIsDeclaredOrderInOutput` 固定 404 在 200 前；`orderIsDefinedNotAccidental` 检查 `/alpha` 在 `/mike` 前、DELETE 在 GET 前。它们分别防止“无序但偶尔相同”和“排序过度”两种回归。
 
-`JsonWriterTest` 的 Output 4 项覆盖对象/数组顺序、嵌套空容器、转义和非 ASCII 原样保留；Misuse 3 项覆盖在数组里写 field、关闭不匹配容器和未闭合 document。只测试正常输出不足以证明 writer 安全：如果 object/array 栈检查永远通过，渲染调用写错时仍可能悄悄产出错误文本，因此拒绝路径也必须可执行。
+原先 `JsonWriterTest` 的 Output/Misuse 7 项随迁移删除，职责回到模块层：`barezen-json` 的 `JsonTest.Writing` 4 项加字符串转义测试覆盖同样的对象/数组顺序、嵌套空容器、最短转义与非 ASCII 原样保留，孤立代理项的写出现在抛 `JsonException`。
 
 还要做两个手工反例。第一，把 `/users/{id}` 与 `/users/id` 同时放入 document，应得到 `getUsersId` 碰撞，而不是两条 operation 都被接受。第二，构造 `Schema.object(List.of(new Schema.Property("friends", Schema.array(Schema.ref("User")), false)))`，把它注册为 `User`，生成必须返回，并且 JSON 中 User 的 required 列表只出现一次。前者检验跨模板 identity，后者检验结构性终止，二者都不能只靠代码阅读宣布成立。
 
@@ -128,6 +127,6 @@ README 示例测试把 collector → Operation → ApiDocument → Router → ha
 
 ## 此刻的代码长什么样
 
-到这里，文档生成器同时具备两种能力：不诚实的声明在 build 时失败，相同声明按固定规则产生相同字节。`ApiDocument` 是公开边界，`OpenApiJson` 与 `JsonWriter` 是包内实现；应用不需要理解 writer 的容器栈，但必须理解自己的声明顺序哪些有意义、哪些会被 document 重排。
+到这里，文档生成器同时具备两种能力：不诚实的声明在 build 时失败，相同声明按固定规则产生相同字节。`ApiDocument` 是公开边界，`OpenApiJson` 是包内实现，字节写出由零依赖的 `barezen-json` 承担；应用不需要理解写出细节，但必须理解自己的声明顺序哪些有意义、哪些会被 document 重排。
 
 `handler()` 也已出现：它在装配时调用一次 `toJson()`，把 UTF-8 字节保存在 lambda 中，每次请求返回同一个 Response。因而 document 服务不需要 per-request 生成，也不会被某个请求改变状态。下一步暂时离开 plugins，去建立 TestKit；因为生成器自己的测试只能证明“模型和直接 handler 调用正确”，不能证明这些字节经过真实适配器后仍然正确。

@@ -102,9 +102,14 @@ have.
 
 - `barezen-json` joins the BOM and the reactor (12 framework modules). Its dependency direction is zero arrows; an
   application that never parses JSON does not carry it.
-- The console, TestKit and OpenAPI keep their private JSON code. This module does not refactor them in the same
+- The console and TestKit keep their private JSON code. This module does not refactor them in the same
   change: each is a working consumer with its own tests, and replacing three parsers in one commit would mix a new
   capability with a migration. New consumers use this module; existing ones migrate when their own phase opens.
+- **The OpenAPI generator migrated first** (same day, its own commit). `OpenApiJson` now builds a `JsonValue` tree
+  and renders it with `Json.write`; the package-private `JsonWriter` and its 7 tests are deleted. ADR-0043's
+  byte-determinism promise survives because the emitter preserves member order and emits no insignificant
+  whitespace; the proof is that `OpenApiDocumentTest`'s exact-text and determinism assertions pass unmodified, and
+  `barezen-plugins` stays at 118 green tests (125 − 7 deleted writer tests).
 - Duplicate keys, lone surrogates and nesting over 64 are refusals, not warnings. An application that needs to
   accept duplicates would have to define which member wins, and that answer belongs to the application — not to a
   parser that two modules share.
