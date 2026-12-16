@@ -359,7 +359,7 @@ YAML、完整 3.0.3 语法、扫描和 HTML 文档 UI 均不在范围内，路�
 ### ADR-0044：TestKit 是只向下的叶子测试工具
 
 `TestServer` 包装真实 JDK 适配器并绑定 `127.0.0.1:0`，客户端使用 JDK `HttpClient` 且不跟随重定向。
-TestKit 不依赖插件，JSON 断言阅读器保持包私有，`TestDatabase` 只重置应用提供的 `DataSource`。
+TestKit 不依赖插件，JSON 断言通过 `barezen-json` 完成（2026-12-16 修订：包私有读取器已删除），`TestDatabase` 只重置应用提供的 `DataSource`。
 框架其他模块不得依赖 TestKit，避免生产代码或消费者被迫接触插件与测试基础设施。
 
 [原文](adr/0044-testkit-is-a-downward-only-test-tool.md)
@@ -476,6 +476,6 @@ CSP 装饰器禁止内联与外部脚本，并叠加 nosniff、frame-ancestors�
 
 解析器严格执行 RFC 8259：重复键、裸控制字符、孤立代理项、尾随内容和非法数字都在解析时拒绝并给出字符位置；数字保留源文本，嵌套深度上限 64，写出的字符串拒绝任何编码都无法承载的孤立代理项。
 
-对象保持文档顺序且不可变，公开表面只有 `Json`、`JsonValue`、`JsonException` 三个类型；控制台、TestKit 与 OpenAPI 的私有 JSON 代码暂不迁移，示例 `examples/json` 通过 `POST /echo` 在真实端口上证明 400/422/200 三种答案。
+对象保持文档顺序且不可变，公开表面只有 `Json`、`JsonValue`、`JsonException` 三个类型；OpenAPI 生成器、控制台与 TestKit 的私有 JSON 代码均已分批迁移到本模块（2026-12-16 完成最后一批），示例 `examples/json` 通过 `POST /echo` 在真实端口上证明 400/422/200 三种答案。
 
 [原文](adr/0058-json-is-its-own-zero-dependency-module.md)

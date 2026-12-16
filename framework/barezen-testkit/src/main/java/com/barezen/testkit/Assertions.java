@@ -1,5 +1,7 @@
 package com.barezen.testkit;
 
+import com.barezen.json.Json;
+import com.barezen.json.JsonValue;
 import com.barezen.security.Principal;
 import java.util.Optional;
 
@@ -153,7 +155,7 @@ public final class Assertions {
      * @return this
      */
     public ResponseAssert jsonHas(String path) {
-      if (parse().at(path) == null) {
+      if (parse().at(path).isEmpty()) {
         throw new AssertionException("expected JSON path \"" + path + "\" to exist in " + response.bodyText());
       }
       return this;
@@ -167,12 +169,12 @@ public final class Assertions {
      * @return this
      */
     public ResponseAssert jsonStringIs(String path, String expected) {
-      JsonValue.Value node = requireScalar(path);
-      if (node.kind() != JsonValue.Value.Kind.STRING || !node.asText().equals(expected)) {
-        throw new AssertionException("expected JSON \"" + path + "\" to be string \"" + expected + "\" but it was "
-            + node);
+      JsonValue node = requireScalar(path);
+      if (node.asString().map(expected::equals).orElse(false)) {
+        return this;
       }
-      return this;
+      throw new AssertionException("expected JSON \"" + path + "\" to be string \"" + expected + "\" but it was "
+          + node);
     }
 
     /**
@@ -183,11 +185,11 @@ public final class Assertions {
      * @return this
      */
     public ResponseAssert jsonNumberIs(String path, String expected) {
-      JsonValue.Value node = requireScalar(path);
-      if (node.kind() != JsonValue.Value.Kind.NUMBER || !node.asText().equals(expected)) {
-        throw new AssertionException("expected JSON \"" + path + "\" to be number " + expected + " but it was " + node);
+      JsonValue node = requireScalar(path);
+      if (node.asNumberText().map(expected::equals).orElse(false)) {
+        return this;
       }
-      return this;
+      throw new AssertionException("expected JSON \"" + path + "\" to be number " + expected + " but it was " + node);
     }
 
     /**
@@ -198,9 +200,9 @@ public final class Assertions {
      * @return this
      */
     public ResponseAssert jsonBooleanIs(String path, boolean expected) {
-      JsonValue.Value node = requireScalar(path);
-      JsonValue.Value.Kind expectedKind = expected ? JsonValue.Value.Kind.TRUE : JsonValue.Value.Kind.FALSE;
-      if (node.kind() != expectedKind) {
+      JsonValue node = requireScalar(path);
+      boolean matches = expected ? node.isTrue() : node.isFalse();
+      if (!matches) {
         throw new AssertionException("expected JSON \"" + path + "\" to be " + expected + " but it was " + node);
       }
       return this;
@@ -214,23 +216,23 @@ public final class Assertions {
      * @return this
      */
     public ResponseAssert jsonArraySizeIs(String path, int size) {
-      JsonValue.Value node = parse().at(path);
+      JsonValue node = parse().at(path).orElse(null);
       if (node == null) {
         throw new AssertionException("expected JSON array \"" + path + "\" of size " + size + " but the path was absent");
       }
-      if (node.kind() != JsonValue.Value.Kind.ARRAY || node.elements().size() != size) {
+      if (!node.isArray() || node.elements().size() != size) {
         throw new AssertionException("expected JSON array \"" + path + "\" to have " + size + " elements but it was "
             + node + " with " + node.elements().size());
       }
       return this;
     }
 
-    private JsonValue.Value parse() {
-      return JsonValue.parse(response.bodyText());
+    private JsonValue parse() {
+      return Json.parse(response.bodyText());
     }
 
-    private JsonValue.Value requireScalar(String path) {
-      JsonValue.Value node = parse().at(path);
+    private JsonValue requireScalar(String path) {
+      JsonValue node = parse().at(path).orElse(null);
       if (node == null) {
         throw new AssertionException("expected a value at JSON path \"" + path + "\" but the path was absent in "
             + response.bodyText());

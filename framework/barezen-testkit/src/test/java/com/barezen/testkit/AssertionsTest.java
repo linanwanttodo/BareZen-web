@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.barezen.json.JsonException;
 import com.barezen.security.Principal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -160,7 +161,7 @@ class AssertionsTest {
     @DisplayName("a non-JSON body is refused by the parser rather than silently asserted against")
     void malformed() {
       TestResponse bad = new TestResponse(200, Map.of(), "not json".getBytes(StandardCharsets.UTF_8));
-      assertThatThrownBy(() -> Assertions.assertThat(bad).jsonHas("a.b")).isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> Assertions.assertThat(bad).jsonHas("a.b")).isInstanceOf(JsonException.class);
     }
   }
 

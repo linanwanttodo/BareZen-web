@@ -88,6 +88,8 @@ try {
   `JsonWriter` 连同它的 7 个测试一起删除；`OpenApiDocumentTest` 的字节级断言原样通过，证明确定性没有变化。
 - 控制台已迁到本模块：私有 JSON 写手删除，页面视图改为 `JsonValue` 树 + `Json.write`，表单读取独立成
   `Forms` 类（表单不是 JSON）；`ConsoleTest` 的断言原样通过，视图仍是字符串形态（`"count":"0"`）。
-  TestKit 仍持有私有读取器，那是 ADR-0044 的决定，迁移需先修订该 ADR。
+  TestKit 已迁到本模块（2026-12-16）：包私有读取器连同其 21 个测试删除，`Assertions` 通过 `Json.parse`
+  读取响应体，`barezen-testkit` 增加对 `barezen-json` 的向下依赖；`AssertionsTest` 的 JSON 断言原样通过，
+  ADR-0044 以同日修订记录这次迁移。
 
 对应决策：[ADR-0058](../adr/0058-json-is-its-own-zero-dependency-module.md)、[ADR-0018](../adr/0018-http-is-a-contract-not-a-server.md) 第 12 项、[ADR-0051](../adr/0051-static-content-is-one-handler-per-file.md)（能力模块先例）、[ADR-0001](../adr/0001-core-third-party-dependency-is-slf4j-api-only.md)（没有 Jackson 的原因）。

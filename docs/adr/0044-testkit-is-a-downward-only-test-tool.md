@@ -69,11 +69,34 @@ surplus rather than the JDK's documented large-body connection reset. `TestServe
 tests; the new case proves an over-limit body receives 413 with zero handler calls while the exact boundary receives
 200.
 
+## Amendment (2026-12-16): the JSON reader is barezen-json, not a private reader
+
+Context decision 4 and the Consequences paragraph above described a package-private JSON reader of about 300 lines
+living inside `framework/barezen-testkit`. ADR-0058's zero-dependency `barezen-json` module now owns the whole JSON
+surface, and the private reader is deleted: `com.barezen.testkit.JsonValue` and its `JsonReaderTest` are removed,
+`Assertions.ResponseAssert` reads through `Json.parse` and the public `JsonValue` type, and `barezen-testkit` gains a
+compile dependency on `barezen-json` (a downward edge, same direction as the module's five existing edges). The
+migration was judged by equivalence, not by rewriting assertions: the private reader's semantics (order-preserving
+members, dotted `at()` navigation, kind-typed accessors, strict refusal of malformed bodies, number literal text,
+escapes including `\u` forms and whitespace skipping) are a strict subset of `barezen-json`'s, and `AssertionsTest`'s
+existing JSON cases pass unmodified. The three behaviours `barezen-json` refuses *more* strictly — duplicate keys,
+lone surrogates, depth beyond 64 — were deliberate policy there and no testkit assertion depended on accepting them.
+The one observable change is the exception type on a malformed body: the private reader threw
+`IllegalArgumentException`, `Json.parse` throws `JsonException`, and `AssertionsTest.malformed` now asserts the
+latter. The module's test count drops from 81 to 61 (the deleted `JsonReaderTest`'s 21 cases; the reader's coverage is
+already `barezen-json`'s own `JsonTest`'s, per ADR-0058). The decision this ADR took in 2026-10-04 — no third-party
+JSON dependency, the smallest thing that makes the assertion work — is unchanged: `barezen-json` is a framework
+module in this same reactor, not a library re-export, so no consumer gains a dependency they did not already have.
+
 ## Non-goals
 
 Anything a consumer can already do (no re-export of AssertJ, Jackson, Mockito, Testcontainers). A fake or stub server. A test-scope HTTP/2, WebSocket, SSE, or multipart client. A database abstraction over `DataSource` beyond a single reset statement. A fixture that builds an `ApiDocument` or a `Plugin` — the plugins module is unreachable from testkit by rule. Test-ordering tools, retry, parallel-execution configuration, or JUnit-extension plumbing. `HttpMethod.CONNECT` and `TRACE` shortcuts on the client (a routed verb set is what the framework accepts, and ADR-0019's grammar is the constraint). `ThreadLocal`-based context injection (ADR-0034 says no, the same rule applies here).
 
 ## Reopening trigger
+
+Amended on 2026-12-16: the private JSON reader named in Context decision 4 no longer exists — `Assertions` reads
+through `barezen-json` (ADR-0058) — so a proposal to reintroduce a testkit-owned JSON parser re-opens this ADR with
+the migration record above.
 
 A named consumer for any non-goal. The first framework module that wants a compile dependency on testkit (which would contradict ADR-0044 §2 rule 1 and force a re-think of whether "test tool" is the right placement at all). A second HTTP adapter module (e.g. Netty) that a consumer would want as the test-server backend — the choice between making testkit adapter-agnostic through a port and making it multi-adapter is a real design decision, and this ADR's answer is only correct while the JDK adapter is the only one. Any proposal to name `com.barezen.plugins` from testkit, which re-opens the sideways-top-modules ban with it.
 

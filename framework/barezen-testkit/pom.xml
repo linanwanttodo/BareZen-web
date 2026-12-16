@@ -58,6 +58,17 @@
       <artifactId>barezen-data</artifactId>
     </dependency>
 
+    <!--
+      The JSON reader the body assertions reach through to. Since the 2026-12-16 amendment to ADR-0044 this is the
+      zero-dependency barezen-json module (ADR-0058), not the package-private reader this module used to carry: the
+      reader's semantics were a strict subset of barezen-json's, and the migration removed JsonValue and
+      JsonReaderTest from this module.
+    -->
+    <dependency>
+      <groupId>com.barezen</groupId>
+      <artifactId>barezen-json</artifactId>
+    </dependency>
+
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>

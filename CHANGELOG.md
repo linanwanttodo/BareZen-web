@@ -87,8 +87,14 @@ to.
   green at 118 tests with the byte-determinism assertions unmodified.
 - The console is the second migrated consumer: its private JSON writer is deleted in favour of `JsonValue` trees
   rendered by `Json.write`, the form reader becomes a local `Forms` class (a form is not JSON), and the views stay
-  string-typed so `ConsoleTest`'s assertions pass unmodified — 37 green in `barezen-app`. The TestKit keeps its
-  reader per ADR-0044.
+  string-typed so `ConsoleTest`'s assertions pass unmodified — 37 green in `barezen-app`. (The TestKit kept its own
+  reader at this point, per ADR-0044; it migrated on 2026-12-16, below.)
+- The TestKit is the third migrated consumer (2026-12-16, recorded as an amendment to ADR-0044): the package-private
+  `com.barezen.testkit.JsonValue` and its 21-test `JsonReaderTest` are deleted, `Assertions` reads through
+  `Json.parse` and the public `JsonValue`, and `barezen-testkit` gains a compile edge to `barezen-json`.
+  `AssertionsTest`'s JSON cases pass unmodified — the reader's semantics were a strict subset of this module's — and
+  the one observable change is the malformed-body exception (`IllegalArgumentException` becomes `JsonException`).
+  The TestKit suite drops from 81 to 61 tests.
 
 ### Phase 4.3 — Seven Pages, and the Credential Problem They Bring (2026-10-07)
 

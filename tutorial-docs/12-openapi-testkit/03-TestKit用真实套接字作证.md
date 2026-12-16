@@ -26,7 +26,7 @@ client 不应要求应用理解 JDK request builder。`TestHttpClient` 暴露 GE
 
 第三项设计是断言 API 保持小而可理解。`Assertions` 只有三个入口：响应、整数计数、`Optional<Principal>`。响应可检查状态、单个 header、header 存在、精确 body、body 子串，以及 JSON 路径上的 string/number/boolean/array size。链式调用让成功路径读起来像一句需求，但失败消息必须同时说明 expected 和 actual，避免只抛裸 `AssertionError` 让人重新运行调试。
 
-JSON path 使用点分导航，数组索引也是数字段，例如 `tags.0.name`。数字按源文本比较，`jsonNumberIs("info.version", "1")` 不会把字符串 `"1"` 当成数字。key 自身含点时无法精确寻址，调用者只能退回更宽泛的 body 检查；这个限制比发明转义语法更诚实。package-private `JsonValue` 只服务断言，不是公开 JSON 库，也不应被描述为覆盖完整 JSON 标准的解析器。malformed JSON 抛 `IllegalArgumentException`，说明 fixture/响应本身不成立，不是期望值不匹配；`\u` 转义必须恰好包含四位 ASCII 十六进制数字，截断、非十六进制和全角数字都在同一解析边界被拒绝。数字保留源文本，但仍遵守 JSON 文法：禁止前导零、缺少小数位或指数数字；字符串里的原始控制字符与 JSON 四字符空白之外的 Unicode 空白也不会被悄悄接受。对应词法规则位于 [JsonValue.java:133](../../framework/barezen-testkit/src/main/java/com/barezen/testkit/JsonValue.java#L133) 和 [JsonValue.java:308](../../framework/barezen-testkit/src/main/java/com/barezen/testkit/JsonValue.java#L308)。
+JSON path 使用点分导航，数组索引也是数字段，例如 `tags.0.name`。数字按源文本比较，`jsonNumberIs("info.version", "1")` 不会把字符串 `"1"` 当成数字。key 自身含点时无法精确寻址，调用者只能退回更宽泛的 body 检查；这个限制比发明转义语法更诚实。解析本身经过零依赖的 `barezen-json`（ADR-0058）：2026-12-16 之前 TestKit 自带一份包私有读取器，迁移后 `Assertions` 直接调用 `Json.parse`、点分导航即 `JsonValue.at`（[ADR-0044 同日修订](../../docs/adr/0044-testkit-is-a-downward-only-test-tool.md)）；同一批 JSON 断言原样通过，唯一可观察变化是 malformed JSON 抛 `JsonException` 而不是 `IllegalArgumentException`，因为响应体本身不成立，不是期望值不匹配。严格规则——重复键、裸控制字符、孤立代理项、非法数字、`\u` 必须恰好四位 ASCII 十六进制——由该模块自己的 `JsonTest` 覆盖，解析入口见 [Json.java:40](../../framework/barezen-json/src/main/java/com/barezen/json/Json.java#L40)。
 
 第四项设计是 fixtures 每个实例自己持有状态。`textHandler`、`statusHandler`、`echoHandler`、`jsonHandler` 是简单响应构造器；`CountingHandler` 用实例字段 `AtomicInteger` 计数，`PrincipalCapturingHandler` 用 `AtomicReference` 和实例内列表记录最近身份与见过的名字。计数器不能是 static，否则两个测试即使拿到两个 fixture 也共享一次执行。`independentInstances` 测试正是用第二个 fixture 仍为零来拒绝这种实现。
 
@@ -105,7 +105,7 @@ Assertions.assertThat(response)
 8. **错误：让 TestDatabase 关闭应用 DataSource。** 正确：它只拥有 reset，不拥有连接和驱动。
 9. **错误：让 testkit 编译依赖 plugins。** 正确：应用测试同时依赖两者，工具本身只依赖向下契约。
 10. **错误：吞掉 InterruptedException。** 正确：包装失败时保留 cause，并恢复中断标志。
-11. **错误：把 JSON reader 当完整 JSON 库。** 正确：它只支持当前断言路径，含点号的 key 有明确限制。
+11. **错误：把 `barezen-json` 当完整 JSON 库。** 正确：它只支持解析、有序值树、点分导航与规范写出，含点号的 key 有明确限制。
 12. **错误：宣称并发 close 保证只 stop 一次。** 正确：当前实现只承诺顺序重复 close 幂等。
 
 ## 怎么确认这一步没造错
@@ -115,10 +115,10 @@ Assertions.assertThat(response)
 ```bash
 mvn -o -B -ntp -pl framework/barezen-testkit -am test \
   -Dsurefire.failIfNoSpecifiedTests=false \
-  -Dtest=AssertionsTest,FixturesTest,JsonReaderTest,TestDatabaseTest,TestServerIntegrationTest,ReadmeTestKitExampleTest,BarezenTestKitArchitectureTest,ClassMajorContractTest
+  -Dtest=AssertionsTest,FixturesTest,TestDatabaseTest,TestServerIntegrationTest,ReadmeTestKitExampleTest,BarezenTestKitArchitectureTest,ClassMajorContractTest
 ```
 
-当前实跑 81 项，全部通过：Assertions 13、Fixtures 14、JsonReader 21、TestDatabase 7、TestServerIntegration 15、ClassMajor 4、Architecture 6、README example 1。这个数字与 ADR-0044 的记录一致，但本章引用的是当前 JDK 24 环境下的再次实跑，而不是照抄历史声明。
+当前实跑 61 项，全部通过：Assertions 13、Fixtures 14、TestDatabase 7、TestServerIntegration 16、ClassMajor 4、Architecture 6、README example 1。ADR-0044 在 2026-12-16 的修订中删除了原来的 `JsonReaderTest`（21 项），其覆盖的解析语义由 `barezen-json` 自己的 `JsonTest` 承担；本章引用的是当前 JDK 24 环境下的再次实跑。
 
 `TestServerIntegrationTest` 不只看一个 health 请求。它覆盖七个动词、请求 header 到达 handler、port 与 baseUri 一致、重复 close、ServerSocket 能重新取得刚释放的端口、两个 server 得到不同端口、未路由路径 404、security 的成功/拒绝组合、alice 与 bob 的身份隔离，以及 server 关闭后的请求抛 `TestRequestFailedException`。这些测试分别对应“真实 socket”可能暴露的泄漏与串扰。
 
@@ -130,4 +130,4 @@ mvn -o -B -ntp -pl framework/barezen-testkit -am test \
 
 TestKit 现在提供一条可复制的消费者测试路径：应用构造 Router，启动真实 adapter，发送 HTTP 请求，读取不可变快照，用框架自己的断言检查结果，最后关闭资源。它没有生产依赖反流，没有 plugin 特例，也没有全局计数器或 ThreadLocal。
 
-它的能力边界也必须随能力一起记住：只包装 JDK adapter，固定 HTTP/1.1；不提供 HTTP/2、WebSocket、SSE、multipart、retry、JUnit extension 或测试排序；JSON reader 不是公开库；client 可以请求绝对 URL，不是沙箱；TestDatabase 不管理 DataSource 生命周期。下一步把这些已证明的局部能力汇入七个可运行示例与整章统一检查点。
+它的能力边界也必须随能力一起记住：只包装 JDK adapter，固定 HTTP/1.1；不提供 HTTP/2、WebSocket、SSE、multipart、retry、JUnit extension 或测试排序；JSON 读取走 `barezen-json`（2026-12-16 迁移前为包内读取器），而它只做解析与值树，不是 JSONPath；client 可以请求绝对 URL，不是沙箱；TestDatabase 不管理 DataSource 生命周期。下一步把这些已证明的局部能力汇入七个可运行示例与整章统一检查点。

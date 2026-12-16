@@ -105,11 +105,19 @@ have.
 - The console and TestKit keep their private JSON code. This module does not refactor them in the same
   change: each is a working consumer with its own tests, and replacing three parsers in one commit would mix a new
   capability with a migration. New consumers use this module; existing ones migrate when their own phase opens.
+  (This sentence records the decision as taken; both private consumers have since migrated — see the migration
+  bullets below.)
 - **The console migrated second** (same day, its own commit). The console's private writer is deleted; its JSON
   views are `JsonValue` trees rendered by `Json.write`, and the form reader moves to a local `Forms` class — a form
   is not JSON, so parsing one was never the writer's job. The writer only ever emitted flat string objects, and
   those views stay string-typed (`"count":"0"`, not `"count":0`); `ConsoleTest`'s assertions pass unmodified, which
-  is the byte-equivalence proof. The TestKit remains: its reader is a deliberate ADR-0044 decision.
+  is the byte-equivalence proof. The TestKit's private reader was then migrated in its own commit (see below).
+- **The TestKit migrated third** (2026-12-16, its own commit, recorded as an amendment to ADR-0044). The
+  package-private `com.barezen.testkit.JsonValue` and its `JsonReaderTest` (21 tests) are deleted; `Assertions`
+  reads through `Json.parse` and the public `JsonValue`, and `barezen-testkit` gains a compile edge to
+  `barezen-json`. The reader's semantics were a strict subset of this module's, so `AssertionsTest`'s JSON cases pass
+  unmodified; the one observable change is the malformed-body exception (`IllegalArgumentException` →
+  `JsonException`). The module's suite drops from 81 to 61 tests.
 - **The OpenAPI generator migrated first** (same day, its own commit). `OpenApiJson` now builds a `JsonValue` tree
   and renders it with `Json.write`; the package-private `JsonWriter` and its 7 tests are deleted. ADR-0043's
   byte-determinism promise survives because the emitter preserves member order and emits no insignificant
