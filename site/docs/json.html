@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON — BareZen</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header>
+  <div class="band">
+    <a class="brand" href="../index.html">Bare<span>Zen</span></a>
+    <nav>
+      <a href="quick-start.html">Quick start</a>
+      <a href="core.html">Core</a>
+      <a href="web.html">Web</a>
+      <a href="http-jdk.html">JDK HTTP</a>
+      <a href="http-servlet.html">Servlet</a>
+      <a href="plugins.html">Plugins</a>
+      <a href="security.html">Security</a>
+      <a href="data.html">Data</a>
+      <a href="content.html">Content</a>
+      <a href="json.html" aria-current="page">JSON</a>
+      <a href="testkit.html">TestKit</a>
+      <a href="tutorial.html">Tutorial</a>
+      <a href="api-reference.html">API</a>
+      <a href="faq.html">FAQ</a>
+          <a class="lang" hreflang="zh" href="../zh/docs/json.html">中文</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <h1>JSON</h1>
+  <p class="lede">barezen-json provides Json.parse and Json.write over the JsonValue tree — a strict RFC 8259
+  reader, a 64-level nesting bound, order-preserving members and numbers kept as their source text. Zero
+  dependencies, not even the web contract (ADR-0058).</p>
+
+  <h2>Module overview</h2>
+  <p>The module's public surface is exactly three types:</p>
+  <ul>
+    <li><code>Json</code> — static entry points: <code>parse(String)</code>, <code>write(JsonValue)</code> and
+      <code>MAX_DEPTH</code> (64).</li>
+    <li><code>JsonValue</code> — a parsed value: object, array, string, number, <code>true</code>,
+      <code>false</code> or <code>null</code>, plus factories, accessors returning <code>Optional</code>, and
+      dot-path navigation.</li>
+    <li><code>JsonException</code> — a runtime exception carrying the character position for parse failures and a
+      reason for write failures.</li>
+  </ul>
+  <p>Design decisions:</p>
+  <ul>
+    <li><strong>A separate module, not a contract type.</strong> barezen-web is frozen at ten types that name
+      <code>java.lang</code> and <code>java.util</code> only (ADR-0018 §12), so the parser cannot live there. This
+      module depends on nothing, and a pure-data application can carry it alone.</li>
+    <li><strong>Strict RFC 8259.</strong> Duplicate keys, raw control characters, lone surrogate escapes, trailing
+      content and malformed numbers are refused at parse, each with the character position.</li>
+    <li><strong>A number is its source text.</strong> <code>1E+2</code> stays <code>1E+2</code>;
+      <code>asLong</code> and <code>asDouble</code> are explicit conversions.</li>
+    <li><strong>Bounded recursion.</strong> Nesting deeper than 64 levels is refused, because a recursive parser is
+      a stack and an unbounded document is how it is spent.</li>
+  </ul>
+
+  <h2>Parsing</h2>
+  <pre><code>import com.barezen.json.Json;
+import com.barezen.json.JsonValue;
+
+JsonValue document = Json.parse("{\"name\":\"Ada\",\"tags\":[\"a\",\"b\"],\"count\":1E+2}");</code></pre>
+  <p>A malformed body throws <code>JsonException</code> whose message names the position, for example
+    <code>invalid JSON at character 8: unexpected character "}"</code>:</p>
+  <pre><code>try {
+  JsonValue document = Json.parse(text);
+} catch (JsonException malformed) {
+  // malformed.getMessage() names the character position
+}</code></pre>
+
+  <h2>Reading values</h2>
+  <p>Accessors answer <code>Optional</code>, so "present but of another kind" is distinguishable from
+    "absent":</p>
+  <pre><code>document.at("name").flatMap(JsonValue::asString);   // Optional["Ada"]
+document.at("tags.1").flatMap(JsonValue::asString); // Optional["b"]
+document.at("count").flatMap(JsonValue::asNumberText); // Optional["1E+2"]
+document.at("count").flatMap(JsonValue::asDouble);  // Optional[100.0]</code></pre>
+  <p><code>members()</code> and <code>elements()</code> return unmodifiable views in document order; a mutation
+    attempt throws <code>UnsupportedOperationException</code>.</p>
+
+  <h2>Building and writing</h2>
+  <pre><code>JsonValue answer = JsonValue.object()
+    .put("greeting", JsonValue.of("hello, Ada"))
+    .put("count", JsonValue.of(2))
+    .build();
+String text = Json.write(answer);   // {"greeting":"hello, Ada","count":2}</code></pre>
+  <p>The builder refuses a duplicate member name, so a hand-built tree cannot contain what the reader refuses.
+    <code>JsonValue.of(double)</code> refuses NaN and infinities: a tree holding one could never be written. The
+    writer emits no insignificant whitespace, escapes in the shortest form, and throws <code>JsonException</code> on
+    a lone surrogate — no charset defines those bytes.</p>
+
+  <h2>On the web contract</h2>
+  <p>The contract carries no JSON type, so the handler makes that layer itself. The example application's
+    <code>POST /echo</code> route shows the three answers:</p>
+  <pre><code>JsonValue document;
+try {
+  document = Json.parse(new String(request.body(), StandardCharsets.UTF_8));
+} catch (JsonException malformed) {
+  return new Response(400, Headers.of("Content-Type", "text/plain; charset=utf-8"),
+      (malformed.getMessage() + "\n").getBytes(StandardCharsets.UTF_8));
+}
+String name = document.at("name").flatMap(JsonValue::asString).orElse(null);
+if (name == null) {
+  // well-formed, but this route requires a string member "name"
+  return new Response(422, Headers.of("Content-Type", "text/plain; charset=utf-8"),
+      "the document needs a string member \"name\"\n".getBytes(StandardCharsets.UTF_8));
+}
+JsonValue answer = JsonValue.object().put("greeting", JsonValue.of("hello, " + name)).build();
+return new Response(200, Headers.of("Content-Type", "application/json"),
+    Json.write(answer).getBytes(StandardCharsets.UTF_8));</code></pre>
+  <p>Parse failure is 400 with the position; a well-formed document missing the required member is 422; a valid
+    document is echoed as JSON the application built. Bytes-to-text decoding is the application's call — the
+    module takes a <code>String</code>.</p>
+
+  <h2>What this module does not do</h2>
+  <ul>
+    <li><strong>No streaming.</strong> Parsing starts from a complete <code>String</code>; the buffered-body
+      decision (ADR-0030) comes first.</li>
+    <li><strong>No JSON Pointer, JSONPath or schema validation.</strong> Navigation is a dot-path convenience with
+      a named boundary.</li>
+    <li><strong>No data binding.</strong> A JSON-to-class module would be its own capability with a consumer
+      first.</li>
+    <li><strong>No duplicate-key tolerance.</strong> Two members of one name would let two readers of the same
+      document disagree; a consumer that needs it must decide which member wins, outside the parser.</li>
+    <li><strong>No dependency at all</strong> — not Jackson, not the framework's web contract.</li>
+  </ul>
+
+  <div class="notes">
+    <p>Next: <a href="testkit.html">TestKit</a> — integration testing with TestServer, TestHttpClient, and
+      Assertions.</p>
+  </div>
+</main>
+<footer>
+  <div class="band"><p>BareZen · JSON · strict RFC 8259, bounded depth, source-text numbers, canonical output.</p></div>
+</footer>
+</body>
+</html>

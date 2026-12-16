@@ -22,6 +22,7 @@
       <a href="data.html">Data</a>
       <a href="plugins.html">Plugins</a>
       <a href="content.html">Content</a>
+      <a href="json.html">JSON</a>
       <a href="testkit.html">TestKit</a>
       <a href="tutorial.html">Tutorial</a>
       <a href="api-reference.html">API</a>
@@ -47,11 +48,12 @@
       <tr><td><code>barezen-security</code></td><td>web</td><td>the authentication/authorization decorator, PBKDF2 hashing, opaque sessions</td></tr>
       <tr><td><code>barezen-data</code></td><td><strong>nothing</strong></td><td><code>Database(DataSource)</code>, the transaction whose deciders are package-private, the migration history table</td></tr>
       <tr><td><code>barezen-content</code></td><td>web</td><td>static files: one handler per route, an ETag from the bytes, a body-free 304</td></tr>
+      <tr><td><code>barezen-json</code></td><td><strong>nothing</strong></td><td>JSON: a strict RFC 8259 reader with a 64-level bound, an order-preserving tree, source-text numbers, and a canonical writer (ADR-0058)</td></tr>
       <tr><td><code>barezen-plugins</code></td><td>core, web, security, data</td><td>the auth, user and OpenAPI plugins, the route narrowing, and the document generator</td></tr>
       <tr><td><code>barezen-testkit</code></td><td>core, web, http-jdk, security, data</td><td>a test tool that binds the real adapter; the framework may not depend on it, by rule</td></tr>
-      <tr><td><code>examples</code></td><td>public API only</td><td>the leaf: eight runnable programs, one per shipped capability (ADR-0045)</td></tr>
+      <tr><td><code>examples</code></td><td>public API only</td><td>the leaf: nine runnable programs, one per shipped capability (ADR-0045)</td></tr>
       <tr><td><code>app</code></td><td>web, core, http-jdk, content, security, data, plugins, H2 (the app names it)</td><td>the console: seven pages over thirty-one routes, a bearer session, a plugin-contributed endpoint, an audit stream and a Content-Security-Policy — the consumer ADR-0016 asked for, built without changing the framework (ADR-0055, ADR-0056, ADR-0057)</td></tr>
-      <tr><td><code>site/</code></td><td><strong>nothing</strong> — not a module</td><td>this documentation: twelve static files in two languages, deployed as they are (ADR-0054)</td></tr>
+      <tr><td><code>site/</code></td><td><strong>nothing</strong> — not a module</td><td>this documentation: seventeen static files in two languages, deployed as they are (ADR-0054)</td></tr>
     </tbody>
   </table>
 
@@ -66,7 +68,7 @@
     policy, named as open work (ADR-0049 §7).</p>
 
   <h2>The decisions, by number</h2>
-  <p>Fifty-seven ADRs sit in <code>docs/adr/</code>, each one decision, each with the alternatives it refused, the tests
+  <p>Fifty-eight ADRs sit in <code>docs/adr/</code>, each one decision, each with the alternatives it refused, the tests
     that prove it, a non-goal list and a reopening trigger. The load-bearing ones for the pages you just read:
     <span class="pill">0003 two-phase startup</span>
     <span class="pill">0006 no service locator</span>
@@ -95,6 +97,7 @@
     <span class="pill">0055 a console app</span>
     <span class="pill">0056 views and the bus</span>
     <span class="pill">0057 seven pages</span>
+    <span class="pill">0058 JSON</span>
   </p>
 
   <h2>Still open, by name</h2>

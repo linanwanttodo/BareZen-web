@@ -15,8 +15,8 @@ Both are part of the reactor, so the ordinary build runs them:
 mvn -o -B -ntp -pl examples -am test
 ```
 
-That compiles every framework module the examples depend on and runs the 34 example tests — measured on the full
-reactor: 29 behavioural across the eight topics, a per-module `ClassMajorContractTest` of 4, and
+That compiles every framework module the examples depend on and runs the 41 example tests — measured on the full
+reactor: 36 behavioural across the nine topics, a per-module `ClassMajorContractTest` of 4, and
 `ReadmeQuickStartTest`'s 1. They are also in the
 full-reactor `mvn -o -B -ntp clean verify`, so no separate command is needed once the whole project is green.
 
@@ -32,14 +32,14 @@ H2):
 M2=$HOME/.m2/repository
 FRAMEWORK=framework
 CP="examples/target/classes"
-for m in core web http-jdk content security data plugins; do CP="$CP:$FRAMEWORK/barezen-$m/target/classes"; done
+for m in core web http-jdk content json security data plugins; do CP="$CP:$FRAMEWORK/barezen-$m/target/classes"; done
 CP="$CP:$M2/org/slf4j/slf4j-api/2.0.16/slf4j-api-2.0.16.jar:$M2/com/h2database/h2/2.2.224/h2-2.2.224.jar"
 
 java -cp "$CP" com.barezen.examples.hello.HelloWorld
 ```
 
 Each `main()` prints one line per observation and exits; the port is `127.0.0.1:0` (OS-assigned), never a fixed
-endpoint. The recorded output of the eight runs:
+endpoint. The recorded output of the nine runs:
 
 | Example | Observable output |
 | --- | --- |
@@ -51,6 +51,7 @@ endpoint. The recorded output of the eight runs:
 | `plugins.PluginExample` | announced on the classpath `[reports]`, assembled order `[user, openapi, auth, reports]`, startup order `[user, openapi, auth, reports]`, the table `Router[GET /health, GET /reports/status]` with the second route contributed by the discovered plugin, a login authenticates as `ada`, a bad password issues no session |
 | `openapi.OpenApiExample` | a 1201-byte document, served `200 application/json` at `/openapi.json` |
 | `staticcontent.StaticFileExample` | disk files show `200`, `304` and `HEAD` framing; `GET /classpath.txt -> 200, body "hello from the example classpath\n"` proves a packaged resource through the public API; an unregistered path `-> 404, body "Not Found"` |
+| `json.JsonEchoExample` | a valid document `POST /echo -> 200` with the tree the application built; a malformed body `-> 400` with the parse position; a document without a string `name` `-> 422` |
 
 ## What each example demonstrates
 
@@ -86,6 +87,11 @@ endpoint. The recorded output of the eight runs:
   It also registers `StaticContent.resource(...)` for a resource packaged in the examples jar, so both supported
   content sources have a runnable public-API consumer. This program is `barezen-content`'s consumer in shipped code
   (ADR-0051, ADR-0054).
+- **`JsonEchoExample`** — `Json.parse` on the request body, an application-shaped check (a string member `name`), and
+  `Json.write` on the answer: a body that does not parse is a 400 naming the character position, a well-formed
+  document this route does not accept is a 422, and a valid one is echoed through a tree the application built, in
+  member order with numbers preserved as written. The module depends on nothing — not even the web contract — so the
+  wiring is the application's own assembly (ADR-0058).
 
 ## Reading order
 

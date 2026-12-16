@@ -69,6 +69,20 @@ to.
 - CI now includes `docs/**`, `tutorial-docs/**` and `README.md` in its path filters and runs the anchor tests and check
   before the JDK 17/21 Maven matrix, so documentation-only commits receive the same verification discipline.
 
+### JSON parsing and writing (2026-11-28)
+
+- New module `framework/barezen-json` (ADR-0058): `Json.parse`/`Json.write` and the `JsonValue` tree, with zero
+  dependencies — not even `barezen-web`, whose frozen ten-type contract cannot carry a parser (ADR-0018 §12).
+- The reader is strict RFC 8259: duplicate keys, raw control characters, lone surrogate escapes, trailing content
+  and malformed numbers are refused with the character position, and nesting deeper than 64 levels is refused
+  because a recursive parser is a stack.
+- Numbers are kept as their source text; `asLong`/`asDouble` are explicit conversions, and a tree cannot hold NaN
+  or an infinity. Objects preserve document order through an unmodifiable `LinkedHashMap`, and the writer refuses a
+  lone surrogate rather than emitting a sequence no charset defines.
+- `examples/json` adds a `POST /echo` route on the public contract: a malformed body answers 400 naming the parse
+  position, a well-formed document without a string `name` answers 422, and a valid one is echoed in member order
+  — 5 socket-level tests through the TestKit. The module carries 29 tests and 6 architecture rules.
+
 ### Phase 4.3 — Seven Pages, and the Credential Problem They Bring (2026-10-07)
 
 - The console is now **seven files on seven clean addresses** — `/`, `/reports`, `/session`, `/events`, `/people`,

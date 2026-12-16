@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON — BareZen</title>
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<header>
+  <div class="band">
+    <a class="brand" href="../index.html">Bare<span>Zen</span></a>
+    <nav>
+      <a href="quick-start.html">快速开始</a>
+      <a href="core.html">核心</a>
+      <a href="web.html">Web</a>
+      <a href="http-jdk.html">JDK HTTP</a>
+      <a href="http-servlet.html">Servlet</a>
+      <a href="plugins.html">插件</a>
+      <a href="security.html">安全</a>
+      <a href="data.html">数据</a>
+      <a href="content.html">内容</a>
+      <a href="json.html" aria-current="page">JSON</a>
+      <a href="testkit.html">TestKit</a>
+      <a href="tutorial.html">教程</a>
+      <a href="api-reference.html">API</a>
+      <a href="faq.html">常见问题</a>
+      <a class="lang" hreflang="en" href="../../docs/json.html">EN</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <h1>JSON</h1>
+  <p class="lede">barezen-json 提供 Json.parse 与 Json.write，围绕 JsonValue 树工作——严格 RFC 8259 读取、
+  64 层嵌套上限、成员保留文档顺序、数字保留源文本。零依赖，连 web 契约都不依赖（ADR-0058）。</p>
+
+  <h2>模块概览</h2>
+  <p>公开表面恰好三个类型：</p>
+  <ul>
+    <li><code>Json</code> —— 静态入口：<code>parse(String)</code>、<code>write(JsonValue)</code>、嵌套上限
+      <code>MAX_DEPTH</code>（64）。</li>
+    <li><code>JsonValue</code> —— 解析得到的值：对象、数组、字符串、数字、<code>true</code>、
+      <code>false</code> 或 <code>null</code>，另有工厂方法、返回 <code>Optional</code> 的读取方法与点路径导航。</li>
+    <li><code>JsonException</code> —— 运行时异常，解析失败携带字符位置，写出失败携带原因。</li>
+  </ul>
+  <p>设计决定：</p>
+  <ul>
+    <li><strong>独立模块，而不是契约类型。</strong> barezen-web 被冻结在十个类型、只允许
+      <code>java.lang</code> 与 <code>java.util</code>（ADR-0018 第 12 项），解析器放不进去。本模块不依赖任何东西，
+      纯数据应用可以单独携带它。</li>
+    <li><strong>严格执行 RFC 8259。</strong> 重复键、裸控制字符、孤立代理项转义、尾随内容与非法数字都在解析时拒绝，
+      每条消息给出字符位置。</li>
+    <li><strong>数字就是它的源文本。</strong> <code>1E+2</code> 保持为 <code>1E+2</code>；
+      <code>asLong</code> 与 <code>asDouble</code> 是显式转换。</li>
+    <li><strong>递归有上限。</strong> 超过 64 层的文档被拒绝——递归下降解析器的本质是栈，无界文档就是花掉它的方式。</li>
+  </ul>
+
+  <h2>解析</h2>
+  <pre><code>import com.barezen.json.Json;
+import com.barezen.json.JsonValue;
+
+JsonValue document = Json.parse("{\"name\":\"Ada\",\"tags\":[\"a\",\"b\"],\"count\":1E+2}");</code></pre>
+  <p>畸形输入抛出 <code>JsonException</code>，消息给出位置，例如
+    <code>invalid JSON at character 8: unexpected character "}"</code>：</p>
+  <pre><code>try {
+  JsonValue document = Json.parse(text);
+} catch (JsonException malformed) {
+  // malformed.getMessage() 里带着字符位置
+}</code></pre>
+
+  <h2>读取值</h2>
+  <p>读取方法返回 <code>Optional</code>，所以「存在但类型不同」与「不存在」可以区分：</p>
+  <pre><code>document.at("name").flatMap(JsonValue::asString);   // Optional["Ada"]
+document.at("tags.1").flatMap(JsonValue::asString); // Optional["b"]
+document.at("count").flatMap(JsonValue::asNumberText); // Optional["1E+2"]
+document.at("count").flatMap(JsonValue::asDouble);  // Optional[100.0]</code></pre>
+  <p><code>members()</code> 与 <code>elements()</code> 返回按文档顺序的不可变视图，改动会抛
+    <code>UnsupportedOperationException</code>。</p>
+
+  <h2>构建与写出</h2>
+  <pre><code>JsonValue answer = JsonValue.object()
+    .put("greeting", JsonValue.of("hello, Ada"))
+    .put("count", JsonValue.of(2))
+    .build();
+String text = Json.write(answer);   // {"greeting":"hello, Ada","count":2}</code></pre>
+  <p>构建器拒绝重复成员名，所以手写的树不可能包含解析器拒绝的结构。<code>JsonValue.of(double)</code> 拒绝 NaN
+    与无穷：树里放下一个后就永远写不出来。写出不输出多余空白、转义取最短形式；字符串含孤立代理项时抛出
+    <code>JsonException</code>——没有任何字符集定义那样的字节序列。</p>
+
+  <h2>在 web 契约上使用</h2>
+  <p>契约不携带 JSON 类型，处理器自己做这一层。示例应用的 <code>POST /echo</code> 路由展示三种答案：</p>
+  <pre><code>JsonValue document;
+try {
+  document = Json.parse(new String(request.body(), StandardCharsets.UTF_8));
+} catch (JsonException malformed) {
+  return new Response(400, Headers.of("Content-Type", "text/plain; charset=utf-8"),
+      (malformed.getMessage() + "\n").getBytes(StandardCharsets.UTF_8));
+}
+String name = document.at("name").flatMap(JsonValue::asString).orElse(null);
+if (name == null) {
+  // 格式正确，但本路由要求一个字符串成员 "name"
+  return new Response(422, Headers.of("Content-Type", "text/plain; charset=utf-8"),
+      "the document needs a string member \"name\"\n".getBytes(StandardCharsets.UTF_8));
+}
+JsonValue answer = JsonValue.object()
+    .put("greeting", JsonValue.of("hello, " + name))
+    .build();
+return new Response(200, Headers.of("Content-Type", "application/json"),
+    Json.write(answer).getBytes(StandardCharsets.UTF_8));</code></pre>
+  <p>解析失败是 400 并带位置；格式正确但缺少必需成员是 422；合法文档按应用自己构建的树写回。字节到文本的编码
+    选择属于通信层——本模块只接收 <code>String</code>。</p>
+
+  <h2>本模块不做的事</h2>
+  <ul>
+    <li><strong>不做流式解析。</strong> 起点是完整 <code>String</code>；缓冲 body 的决定（ADR-0030）在前。</li>
+    <li><strong>不做 JSON Pointer、JSONPath 或 Schema 校验。</strong> 导航只是点路径便利，边界写在文档里。</li>
+    <li><strong>不做数据绑定。</strong> JSON 到类映射会是另一项能力，等真实消费者先出现。</li>
+    <li><strong>不容忍重复键。</strong> 两个同名成员会让同一份文档的两个读者给出不同答案；需要它的消费者必须
+      在解析器之外决定哪个成员赢。</li>
+    <li><strong>没有任何依赖</strong>——没有 Jackson，也不依赖框架自己的 web 契约。</li>
+  </ul>
+
+  <div class="notes">
+    <p>下一站：<a href="testkit.html">TestKit</a> —— 用 TestServer、TestHttpClient 与 Assertions 做集成测试。</p>
+  </div>
+</main>
+<footer>
+  <div class="band"><p>BareZen · JSON · 严格 RFC 8259、有界深度、数字保留源文本、规范输出。</p></div>
+</footer>
+</body>
+</html>

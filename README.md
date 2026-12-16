@@ -32,9 +32,10 @@ BareZen-web 是一个轻量、模块化、插件化的 Java Web 框架，包名 
 | `framework/barezen-security` | 认证、授权、密码哈希与会话 |
 | `framework/barezen-data` | DataSource 边界、事务与迁移 |
 | `framework/barezen-content` | 静态文件、classpath 资源、条件请求与单范围 GET |
+| `framework/barezen-json` | 严格 RFC 8259 JSON 解析与写出，零依赖 |
 | `framework/barezen-plugins` | 认证、用户与 OpenAPI 插件 |
 | `framework/barezen-testkit` | 真实端口集成测试工具 |
-| `examples` | 8 个可运行示例 |
+| `examples` | 9 个可运行示例 |
 | `app` | 控制台示例应用 |
 
 ## 快速开始
@@ -55,6 +56,7 @@ mvn verify
 - 安全认证与会话指南：[docs/guide/security.md](docs/guide/security.md)
 - 数据访问与事务指南：[docs/guide/data.md](docs/guide/data.md)
 - 配置解析与显式装配指南：[docs/guide/configuration-assembly.md](docs/guide/configuration-assembly.md)
+- JSON 解析与写出指南：[docs/guide/json.md](docs/guide/json.md)
 - 架构决策记录：[docs/adr/README.md](docs/adr/README.md)
 - 全部 ADR 中文索引：[docs/adr-index-zh.md](docs/adr-index-zh.md)
 - 插件编写指南：[docs/guide/authoring-a-plugin.md](docs/guide/authoring-a-plugin.md)

@@ -8,7 +8,7 @@ BareZen 是一个**用于学习 Web 框架构造过程、也可以承载小型�
 
 ## 它现在是什么
 
-当前根 POM 的版本是 `0.1.0-SNAPSHOT`。仓库中的框架能力已经超出最小 HTTP 示例，形成九个框架产物：
+当前根 POM 的版本是 `0.1.0-SNAPSHOT`。仓库中的框架能力已经超出最小 HTTP 示例，形成十个框架产物：
 
 | 模块 | 实际提供的能力 | 对使用者的意义 |
 |:---|:---|:---|
@@ -19,10 +19,11 @@ BareZen 是一个**用于学习 Web 框架构造过程、也可以承载小型�
 | `barezen-security` | Handler 装饰器、认证与授权端口、PBKDF2 密码哈希、不透明会话 | 在业务 Handler 之外组合认证、授权和会话 |
 | `barezen-data` | `Database(DataSource)`、显式事务、版本化迁移 | 使用应用选择的 JDBC 驱动和连接池 |
 | `barezen-content` | 单文件静态 Handler、内容类型、ETag、条件 GET 与单范围 GET | 为已知文件注册明确的静态资源路由 |
+| `barezen-json` | 严格 RFC 8259 解析、保留文档顺序的树、数字保留源文本、规范写出（[ADR-0058](adr/0058-json-is-its-own-zero-dependency-module.md)） | 零依赖的 JSON 能力，纯数据应用可以单独携带 |
 | `barezen-plugins` | 认证、用户和 OpenAPI 插件实现 | 展示插件如何坐在框架之上，而不是被框架反向依赖 |
 | `barezen-testkit` | JDK 适配器上的真实端口测试服务、HTTP 客户端和测试夹具 | 让消费者从公开 API 验证真实 HTTP 行为 |
 
-`examples/` 是仅依赖公开 API 的叶子模块，包含八个可运行主题；`app/` 是控制台示例应用。两者都不是框架运行时必须携带的能力。
+`examples/` 是仅依赖公开 API 的叶子模块，包含九个可运行主题；`app/` 是控制台示例应用。两者都不是框架运行时必须携带的能力。
 
 这些能力共享几个可以直接观察的约束：
 
