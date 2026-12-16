@@ -26,7 +26,7 @@ BareZen 的定位是理解 HTTP 框架内部原理的学习项目，加上可以
 | 10 | [10-data](10-data/README.md) | DataSource 边界、显式事务和迁移历史 |
 | 11 | [11-plugin-spi](11-plugin-spi/README.md) | 插件描述符、ServiceLoader 发现、路由贡献和注册校验 |
 | 12 | [12-openapi-testkit](12-openapi-testkit/README.md) | 声明式 OpenAPI、确定性 JSON 与真实端口集成测试 |
-| 13 | [13-json](13-json/README.md) | 零依赖 JSON 模块：严格解析、有序值树、字节承诺与两次消费者迁移 |
+| 13 | [13-json](13-json/README.md) | 零依赖 JSON 模块：严格解析、有序值树、字节承诺与三次消费者迁移 |
 
 建议按顺序阅读。第四章的契约是第五章路由器的输入，第六章适配器又同时消费路由器和契约；跳着读不会得到编译错误，却会错过“为什么边界画在这里”的因果。每章末尾都是检查点，它把该章的口头承诺变成命令、输出和失败条件。
 
