@@ -51,7 +51,7 @@ public final class ReportsPlugin implements Plugin, RouteContributor {
   private static final RowMapper<JsonValue> ROW = resultSet -> {
     try {
       return JsonValue.object()
-          .put("id", JsonValue.of(resultSet.getInt("id")))
+          .put("id", JsonValue.of(Integer.toString(resultSet.getInt("id"))))
           .put("title", JsonValue.of(resultSet.getString("title")))
           .put("body", JsonValue.of(resultSet.getString("body")))
           .build();
@@ -207,7 +207,7 @@ public final class ReportsPlugin implements Plugin, RouteContributor {
       audit.publish(new Audit.ReportAdded(id, title));
       return new Response(201, Headers.of("Content-Type", "application/json"),
           Json.write(JsonValue.object()
-              .put("id", JsonValue.of(id))
+              .put("id", JsonValue.of(Integer.toString(id)))
               .put("status", JsonValue.of("created"))
               .build()).getBytes(StandardCharsets.UTF_8));
     }
